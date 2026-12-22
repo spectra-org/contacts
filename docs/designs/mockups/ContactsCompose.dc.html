@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mail compose with Contacts: CG1 expand at once, CG2 one group chip, CG3 a chip that unfolds (recommended); Send as Bcc</title>
+<!-- Static HTML: open it in any browser. Contacts decision C1 (Mail's side; mirrored into mail's mockups when Mail builds it).
+     Real scale; sizes from the kit's Look.qml only. Catppuccin Macchiato. Every name and address is made up. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&amp;family=Rubik:wght@300;400;500&amp;display=block">
+<style>
+:root{--crust:#181926;--mantle:#1e2030;--cont:#1e2030;--surf:#24273a;--hi:#363a4f;--hi2:#494d64;--tx:#cad3f5;--tx2:#a5adcb;--tx3:#6e738d;
+  --pri:#8aadf4;--pric:#363f5c;--yel:#eed49f;--red:#ed8796;--grn:#a6da95;--pch:#f5a97f;--mve:#c6a0f6;--tea:#8bd5ca;--sky:#91d7e3;--hov:rgba(202,211,245,.06)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--crust);font-family:Rubik,sans-serif;color:var(--tx);font-size:13px}
+.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;font-feature-settings:'liga';display:inline-block;vertical-align:middle}
+code{font:400 12px ui-monospace,monospace;color:var(--tx);background:var(--hi);border-radius:6px;padding:1px 6px}
+.board{padding:48px 60px 72px;display:flex;flex-direction:column;gap:40px}
+.intro h1{margin:0 0 8px;font-size:28px;font-weight:500}
+.intro p{margin:0 0 6px;font-size:15px;line-height:1.55;color:var(--tx2);max-width:1300px}
+.intro b{font-weight:500;color:var(--tx)}
+.decide{border:2px solid var(--yel);border-radius:17px;padding:16px 22px;background:var(--cont);display:flex;flex-direction:column;gap:6px;max-width:1300px}
+.decide>b{font:500 17px Rubik;color:var(--yel)}
+.decide>span{font:400 15px/1.55 Rubik;color:var(--tx)}
+.var{display:flex;flex-direction:column;gap:12px}
+.vt{display:flex;align-items:baseline;gap:12px}
+.vt .tag{font:500 15px Rubik;color:var(--crust);background:var(--pri);border-radius:8px;padding:3px 10px}
+.vt .tag.rec{background:var(--grn)}
+.vt h2{margin:0;font:500 20px Rubik}
+.vt .recl{font:500 13px Rubik;color:var(--grn)}
+.note{font:400 14px/1.55 Rubik;color:var(--tx2);max-width:1300px}
+.note b{color:var(--tx);font-weight:500}
+.row{display:flex;gap:32px;align-items:flex-start}
+.cap{font:500 13px Rubik;color:var(--tx3);margin-bottom:8px}
+.win{background:var(--surf);border-radius:17px;outline:1px solid var(--hi);overflow:hidden;display:flex;position:relative}
+.pane{display:flex;flex-direction:column;min-width:0;position:relative}
+.side{background:var(--mantle);display:flex;flex-direction:column;padding:16px 12px;gap:2px;flex:none}
+.btnc{display:flex;align-items:center;gap:8px;height:40px;border-radius:12px;background:var(--pric);color:var(--pri);font:500 13px Rubik;padding:0 16px;margin-bottom:12px}
+.kbd{margin-left:auto;font:400 11px Rubik;color:var(--tx3);border:1px solid var(--hi2);border-radius:6px;padding:1px 6px}
+.si{display:flex;align-items:center;gap:12px;height:32px;padding:0 10px;border-radius:12px;color:var(--tx2);font:400 13px Rubik;white-space:nowrap}
+.si.on{background:var(--pric);color:var(--tx)}
+.si .n{margin-left:auto;font:500 12px Rubik;color:var(--tx3)}
+.grp{font:500 11px Rubik;color:var(--tx3);padding:14px 10px 6px;letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.chip{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:10px;font:500 11px Rubik;flex:none;white-space:nowrap}
+.search{display:flex;align-items:center;gap:8px;height:40px;margin:0 16px 8px;padding:0 12px;border-radius:12px;background:var(--hi);color:var(--tx3);font:400 13px Rubik}
+.lh{display:flex;align-items:center;gap:8px;padding:16px 16px 8px}
+.lh h3{margin:0;font:500 17px Rubik}
+.lh .sub{font:400 12px Rubik;color:var(--tx3)}
+.letter{font:500 11px Rubik;color:var(--tx3);padding:10px 20px 4px;letter-spacing:.04em}
+.cr{display:flex;align-items:center;gap:12px;height:48px;padding:0 12px;margin:0 8px;border-radius:12px}
+.cr.sel{background:var(--pric)}
+.cr .c{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.cr .nm{font:400 13px Rubik;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr .em{font:400 12px Rubik;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:12px;flex:none}
+.btn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:12px;font:500 13px Rubik;background:var(--hi);color:var(--tx);white-space:nowrap}
+.btn.pri{background:var(--pri);color:var(--crust)}
+.btn.ton{background:var(--pric);color:var(--pri)}
+.fld{display:flex;flex-direction:column;gap:4px}
+.fld label{font:500 11px Rubik;color:var(--tx3);letter-spacing:.04em;text-transform:uppercase}
+.fld .in{height:40px;border-radius:12px;background:var(--hi);display:flex;align-items:center;padding:0 12px;gap:8px;font:400 13px Rubik;color:var(--tx)}
+.fld .in.f{outline:2px solid var(--pri)}
+.fact{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 4px;border-bottom:1px solid var(--hi)}
+.fact .k{width:96px;flex:none;font:400 12px Rubik;color:var(--tx3)}
+.fact .v{flex:1;font:400 13px Rubik;color:var(--tx)}
+.tip{font:400 12px Rubik;color:var(--tx3)}
+.warn{display:flex;align-items:center;gap:8px;border-radius:12px;padding:8px 12px;background:color-mix(in srgb,var(--yel) 12%,transparent);color:var(--yel);font:400 12px Rubik}
+.pop{position:absolute;background:var(--mantle);border-radius:17px;outline:1px solid var(--hi2);box-shadow:0 12px 32px rgba(0,0,0,.45);padding:8px;display:flex;flex-direction:column;gap:2px;z-index:5}
+.mi{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:12px;color:var(--tx);font:400 13px Rubik;white-space:nowrap}
+.mi.on{background:var(--pric)}
+.mi .r{margin-left:auto;font:400 12px Rubik;color:var(--tx3)}
+.pchip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 4px 0 4px;border-radius:14px;background:var(--hi);font:400 13px Rubik;color:var(--tx);white-space:nowrap}
+.gchip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 8px;border-radius:14px;background:color-mix(in srgb,var(--mve) 20%,transparent);color:var(--tx);font:500 13px Rubik;white-space:nowrap}
+</style>
+</head><body><div class="board" id="board"></div><script>
+// Shared pieces of the Contacts boards. Every name, address and number is made up.
+const ic=(n,s=20,c="var(--tx2)",f=0)=>`<span class="ms" style="font-size:${s}px;color:${c};font-variation-settings:'FILL' ${f},'wght' 400,'GRAD' 0,'opsz' ${s<20?20:24}">${n}</span>`;
+const PRI="var(--pri)",T2="var(--tx2)",T3="var(--tx3)",TX="var(--tx)",CR="var(--crust)",YEL="var(--yel)",GRN="var(--grn)",RED="var(--red)",MVE="var(--mve)";
+const ini=n=>n.split(" ").map(x=>x[0]).slice(0,2).join("");
+const avc=["var(--pri)","var(--grn)","var(--yel)","var(--sky)","var(--red)","var(--tea)","var(--mve)","var(--pch)"];
+const avcol=n=>avc[[...n].reduce((s,c)=>s+c.charCodeAt(0),0)%avc.length];
+const av=(n,s=32)=>`<span style="width:${s}px;height:${s}px;background:${avcol(n)};border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:500 ${s>40?Math.round(s/2.6):s>28?13:11}px Rubik;color:var(--crust);flex:none">${ini(n)}</span>`;
+const gav=(s=32)=>`<span style="width:${s}px;height:${s}px;background:color-mix(in srgb,var(--mve) 22%,transparent);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none">${ic("group",s>28?18:15,MVE,1)}</span>`;
+// Address books: Nextcloud (the shared account) and a plain CardDAV one.
+const BOOKS=[{id:"nc",name:"Contacts",acc:"Nextcloud",col:"var(--pri)",n:142},{id:"rc",name:"Recently contacted",acc:"Nextcloud",col:"var(--pri)",n:37,ro:1},{id:"wk",name:"Work",acc:"Radicale",col:"var(--tea)",n:58}];
+// Groups: how each is stored on the server (the domain treats them alike).
+const GROUPS=[{id:"fam",name:"Family",n:5,noMail:1,src:"Nextcloud group (CATEGORIES)"},{id:"bg",name:"Board games",n:5,src:"vCard 4 group card (KIND:group)"},{id:"run",name:"Riverside Runners",n:12,src:"Apple group card (X-ADDRESSBOOKSERVER-KIND)"},{id:"tm",name:"Sync team",n:4,src:"Nextcloud group (CATEGORIES)",book:"wk"}];
+const PEOPLE=[
+ {n:"Ana Weiss",e:"ana.weiss@example.org",g:["fam"]},
+ {n:"Ben Okafor",e:"ben@okafor.example",g:["bg"]},
+ {n:"Clara Ortiz",e:"clara.ortiz@example.net",g:["fam","run"]},
+ {n:"Elif Demir",e:"elif.demir@example.com",g:["bg"]},
+ {n:"Hannah Cole",e:"hannah.cole@northwind.example",g:["tm"],b:"wk"},
+ {n:"Jonas Becker",e:"jonas.becker@northwind.example",g:["tm"],b:"wk"},
+ {n:"Leo Fischer",e:"leo.fischer@example.org",g:["bg","run"]},
+ {n:"Maya Lindqvist",e:"maya.lindqvist@example.net",g:["fam","bg"],sel:1},
+ {n:"Oma Lindqvist",e:"",tel:"+46 8 555 014 22",g:["fam"]},
+ {n:"Priya Natarajan",e:"priya.n@northwind.example",g:["tm"],b:"wk"},
+ {n:"Tomás Rivera",e:"tomas.rivera@example.com",g:["fam","run"]},
+];
+const win=(w,h,inner,cap)=>`<div>${cap?`<div class="cap">${cap}</div>`:""}<div class="win" style="width:${w}px;height:${h}px">${inner}</div></div>`;
+const head=(tag,title,rec)=>`<div class="vt"><span class="tag ${rec?"rec":""}">${tag}</span><h2>${title}</h2>${rec?`<span class="recl">recommended</span>`:""}</div>`;
+const note=t=>`<div class="note">${t}</div>`;
+const intro=(h,ps,q)=>`<div class="intro"><h1>${h}</h1>${ps.map(p=>`<p>${p}</p>`).join("")}</div>${q?`<div class="decide"><b>To pick</b><span>${q}</span></div>`:""}`;
+const variant=(tag,title,rec,body,n)=>`<div class="var">${head(tag,title,rec)}${body}${n?note(n):""}</div>`;
+const pc=(n,x)=>`<span class="pchip">${av(n,20)}${n}${x?ic("close",14,T3):""}</span>`;
+const fam=PEOPLE.filter(p=>p.g.includes("fam"));
+const famMail=fam.filter(p=>p.e);
+const line=(lab,inner,h=44)=>`<div style="display:flex;align-items:flex-start;gap:12px;min-height:${h}px;padding:8px 0;border-bottom:1px solid var(--hi)"><span style="width:56px;color:var(--tx3);line-height:28px;flex:none">${lab}</span><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1;min-height:28px">${inner}</div></div>`;
+const caret=`<span style="display:inline-block;width:2px;height:16px;background:var(--pri)"></span>`;
+const from=line("From",`<span style="display:inline-flex;align-items:center;gap:8px">${av("Sam Example",20)}Sam Example &lt;sam.example@proton.me&gt; ${ic("expand_more",16,T3)}</span><span class="tip" style="margin-left:auto">Cc Bcc</span>`);
+const body=`<div style="font:400 13px/1.6 Rubik;padding:12px 4px;color:var(--tx)"><p style="margin:0 0 10px">Hi all,</p><p style="margin:0">Christmas dinner is at ours on the 25th, from 5. Bring nothing but yourselves!</p></div>`;
+const sendRow=`<div style="margin-top:auto;display:flex;align-items:center;gap:8px;padding-top:8px"><span class="btn pri">${ic("send",18,CR)}Send<span class="kbd" style="margin-left:4px;color:var(--crust);border-color:rgba(24,25,38,.4)">Ctrl Enter</span></span><span class="ib">${ic("attach_file",20,T2)}</span><span style="flex:1"></span><span class="tip">Draft saved</span></div>`;
+const compose=(rec,extra="",pop="")=>win(720,600,`<div class="pane" style="flex:1;padding:16px 20px">
+  <div style="display:flex;align-items:center;gap:8px;padding-bottom:8px"><span style="font:500 15px Rubik">New mail</span><span class="ib" style="margin-left:auto">${ic("close",18,T2)}</span></div>
+  ${from}${rec}${line("Subject","Christmas dinner")}${extra}${body}${sendRow}${pop}</div>`);
+// The completion, every variant.
+const popup=`<div class="pop" style="left:88px;top:150px;width:540px">
+  <div class="mi on">${gav(28)}<div style="display:flex;flex-direction:column"><span><b style="font-weight:500">Fam</b>ily</span><span class="tip">Group · 5 members, 4 with an address · Nextcloud</span></div><span class="r">Enter · ⇧ Enter: Bcc</span></div>
+  <div class="mi">${av("Anna Famke",28)}<div style="display:flex;flex-direction:column"><span>Anna <b style="font-weight:500">Fam</b>ke</span><span class="tip">anna.famke@example.org · Work</span></div></div>
+  <div class="mi">${av("Tomás Rivera",28)}<div style="display:flex;flex-direction:column"><span>Tomás Rivera</span><span class="tip"><b style="font-weight:500;color:var(--tx2)">fam</b>ily.rivera@example.com · mailed last week</span></div></div>
+  <div style="padding:6px 12px 2px" class="tip">${ic("contacts",14,T3)} From Contacts · groups first, then people you write to often</div></div>`;
+let B=intro("Mail compose: adding a group recipient (CG1–CG3)",[
+ "Mail's compose window (MC2, 720 × 600) with the Contacts app answering (decision <b>C1</b>). Typing in To, Cc or Bcc completes from Contacts: <b>groups first</b>, then people ranked by how often you write to them. Without Contacts, Mail completes from the addresses it has seen, and no group shows.",
+ "Every variant: a member without an email address is left out and named (Oma Lindqvist below); <b>Shift Enter</b> on a group adds it as Bcc, and a group's menu has <b>Send as Bcc</b> (the members don't see each other's addresses). The group's membership is fetched again when you press Send, so a change in Contacts meanwhile is included; if Contacts doesn't answer then, Mail sends to the members it got when you picked the group."],
+ "CG1, CG2 or CG3 (recommended: <b>CG3</b>); and the Bcc default for groups: off (recommended, the user picks per mail) or on.");
+B+=variant("·","The completion while typing “fam” (every variant)",0,`<div class="row">${compose(line("To",`<span>fam</span>${caret}`),"",popup)}</div>`,"");
+B+=variant("CG1","The group expands into one chip per person at once",0,
+ `<div class="row">${compose(line("To",famMail.map(p=>pc(p.n,1)).join("")+caret,96),`<div class="warn" style="margin-top:8px">${ic("info",16,YEL)}Family: 4 added · Oma Lindqvist has no email address</div>`)}</div>`,
+ "What you see is what is sent; remove anyone with ×. <b>Flaw:</b> a big group fills the To line (12 runners = 3 lines); the group is gone as a group (no Bcc for it as one, a later change in Contacts isn't followed).");
+B+=variant("CG2","One group chip; expanded when you send",0,
+ `<div class="row">${compose(line("To",`<span class="gchip">${ic("group",16,MVE,1)}Family · 4${ic("warning",14,YEL,1)}${ic("close",14,T3)}</span>${caret}`),"",
+  `<div class="pop" style="left:88px;top:150px;width:330px"><div class="tip" style="padding:6px 12px">Family: sent to these 4</div>${famMail.map(p=>`<div class="mi" style="height:36px">${av(p.n,24)}${p.n}</div>`).join("")}<div class="mi" style="height:36px;color:var(--yel)">${ic("block",18,YEL)}Oma Lindqvist · no email</div><div class="mi" style="height:36px;border-top:1px solid var(--hi);border-radius:0 0 12px 12px">${ic("visibility_off",18,T2)}Send as Bcc</div></div>`)}</div>`,
+ "A tidy line; hovering or clicking the chip lists who gets it (read-only). The warning mark says someone is left out. <b>Flaw:</b> you can't drop one person for this mail without editing the group in Contacts.");
+B+=variant("CG3","A group chip that unfolds in place: drop people for this mail, fold it again",1,
+ `<div class="row">${compose(line("To",`<span class="gchip">${ic("group",16,MVE,1)}Family · 3 of 4${ic("expand_more",16,T2)}${ic("close",14,T3)}</span>${caret}`),"")}</div><div class="row">
+  ${compose(line("To",`<div style="display:flex;flex-direction:column;gap:6px;width:100%"><div style="display:flex;align-items:center;gap:6px"><span class="gchip">${ic("group",16,MVE,1)}Family · 3 of 4${ic("expand_less",16,T2)}${ic("close",14,T3)}</span><span class="tip">Oma Lindqvist: no email · Tomás left out for this mail</span></div>
+   <div style="display:flex;flex-wrap:wrap;gap:6px;padding-left:16px;border-left:2px solid color-mix(in srgb,var(--mve) 40%,transparent)">${famMail.map(p=>p.n==="Tomás Rivera"?`<span class="pchip" style="opacity:.45;text-decoration:line-through">${av(p.n,20)}${p.n}${ic("undo",14,T3)}</span>`:pc(p.n,1)).join("")}</div></div>`,150),"",
+  `<div class="pop" style="left:330px;top:250px;width:250px"><div class="mi">${ic("unfold_less",18,T2)}Fold</div><div class="mi">${ic("visibility_off",18,T2)}Send as Bcc</div><div class="mi">${ic("call_split",18,T2)}Turn into people</div><div class="mi">${ic("open_in_new",18,T2)}Open in Contacts</div></div>`)}</div>`,
+ "<b>Why recommended:</b> tidy like CG2 by default, inspectable and editable like CG1 when you need it; the group stays a group (Bcc as one, followed at Send), and people you drop stay dropped for this mail only. <b>Flaw:</b> one more state to learn; the chip's keys (Space unfolds, Delete drops) need a hint.");
+document.getElementById("board").innerHTML=B;
+</script></body></html>

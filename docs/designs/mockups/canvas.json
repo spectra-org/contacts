@@ -1,0 +1,32 @@
+{
+    "v": 3,
+    "attachments": {},
+    "boards": {
+        "ContactsWindow.dc.html": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 4900,
+            "page": "contacts",
+            "title": "Contacts window: CW1 three panes (recommended), CW2 filter chips, CW3 one column"
+        },
+        "ContactsCompose.dc.html": {
+            "x": 1520,
+            "y": 0,
+            "w": 1440,
+            "h": 3900,
+            "page": "contacts",
+            "title": "Mail compose with a group: CG1 expand at once, CG2 one chip, CG3 a chip that unfolds (recommended); Send as Bcc"
+        },
+        "ContactsAccounts.dc.html": {
+            "x": 3040,
+            "y": 0,
+            "w": 1440,
+            "h": 4000,
+            "page": "contacts",
+            "title": "Adding an account: CA1 the kit's steps with the shared Nextcloud account first (recommended), CA2 a one-press card"
+        }
+    },
+    "order": ["ContactsWindow.dc.html", "ContactsCompose.dc.html", "ContactsAccounts.dc.html"],
+    "pages": [{ "id": "contacts", "name": "Contacts" }]
+}

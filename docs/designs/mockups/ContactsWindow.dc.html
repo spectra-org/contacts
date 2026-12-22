@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Contacts window: CW1 three panes (recommended), CW2 filter chips, CW3 one column</title>
+<!-- Static HTML: open it in any browser. Contacts decision C1.
+     Real scale; sizes from the kit's Look.qml only: control sm 32 / md 40 / lg 48, radiusSmall 12, radiusNormal 17,
+     space xs 4 / sm 8 / md 12 / lg 16 / xl 24 / xxl 32, type caption 11 / label 12 / body 13 / title 15 / headline 17 / headlineLarge 24.
+     Catppuccin Macchiato. Every name, address and number is made up. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&amp;family=Rubik:wght@300;400;500&amp;display=block">
+<style>
+:root{--crust:#181926;--mantle:#1e2030;--cont:#1e2030;--surf:#24273a;--hi:#363a4f;--hi2:#494d64;--tx:#cad3f5;--tx2:#a5adcb;--tx3:#6e738d;
+  --pri:#8aadf4;--pric:#363f5c;--yel:#eed49f;--red:#ed8796;--grn:#a6da95;--pch:#f5a97f;--mve:#c6a0f6;--tea:#8bd5ca;--sky:#91d7e3;--hov:rgba(202,211,245,.06)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--crust);font-family:Rubik,sans-serif;color:var(--tx);font-size:13px}
+.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;font-feature-settings:'liga';display:inline-block;vertical-align:middle}
+code{font:400 12px ui-monospace,monospace;color:var(--tx);background:var(--hi);border-radius:6px;padding:1px 6px}
+.board{padding:48px 60px 72px;display:flex;flex-direction:column;gap:40px}
+.intro h1{margin:0 0 8px;font-size:28px;font-weight:500}
+.intro p{margin:0 0 6px;font-size:15px;line-height:1.55;color:var(--tx2);max-width:1300px}
+.intro b{font-weight:500;color:var(--tx)}
+.decide{border:2px solid var(--yel);border-radius:17px;padding:16px 22px;background:var(--cont);display:flex;flex-direction:column;gap:6px;max-width:1300px}
+.decide>b{font:500 17px Rubik;color:var(--yel)}
+.decide>span{font:400 15px/1.55 Rubik;color:var(--tx)}
+.var{display:flex;flex-direction:column;gap:12px}
+.vt{display:flex;align-items:baseline;gap:12px}
+.vt .tag{font:500 15px Rubik;color:var(--crust);background:var(--pri);border-radius:8px;padding:3px 10px}
+.vt .tag.rec{background:var(--grn)}
+.vt h2{margin:0;font:500 20px Rubik}
+.vt .recl{font:500 13px Rubik;color:var(--grn)}
+.note{font:400 14px/1.55 Rubik;color:var(--tx2);max-width:1300px}
+.note b{color:var(--tx);font-weight:500}
+.row{display:flex;gap:32px;align-items:flex-start}
+.cap{font:500 13px Rubik;color:var(--tx3);margin-bottom:8px}
+.win{background:var(--surf);border-radius:17px;outline:1px solid var(--hi);overflow:hidden;display:flex;position:relative}
+.pane{display:flex;flex-direction:column;min-width:0;position:relative}
+.side{background:var(--mantle);display:flex;flex-direction:column;padding:16px 12px;gap:2px;flex:none}
+.btnc{display:flex;align-items:center;gap:8px;height:40px;border-radius:12px;background:var(--pric);color:var(--pri);font:500 13px Rubik;padding:0 16px;margin-bottom:12px}
+.kbd{margin-left:auto;font:400 11px Rubik;color:var(--tx3);border:1px solid var(--hi2);border-radius:6px;padding:1px 6px}
+.si{display:flex;align-items:center;gap:12px;height:32px;padding:0 10px;border-radius:12px;color:var(--tx2);font:400 13px Rubik;white-space:nowrap}
+.si.on{background:var(--pric);color:var(--tx)}
+.si .n{margin-left:auto;font:500 12px Rubik;color:var(--tx3)}
+.grp{font:500 11px Rubik;color:var(--tx3);padding:14px 10px 6px;letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.chip{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:10px;font:500 11px Rubik;flex:none;white-space:nowrap}
+.search{display:flex;align-items:center;gap:8px;height:40px;margin:0 16px 8px;padding:0 12px;border-radius:12px;background:var(--hi);color:var(--tx3);font:400 13px Rubik}
+.lh{display:flex;align-items:center;gap:8px;padding:16px 16px 8px}
+.lh h3{margin:0;font:500 17px Rubik}
+.lh .sub{font:400 12px Rubik;color:var(--tx3)}
+.letter{font:500 11px Rubik;color:var(--tx3);padding:10px 20px 4px;letter-spacing:.04em}
+.cr{display:flex;align-items:center;gap:12px;height:48px;padding:0 12px;margin:0 8px;border-radius:12px}
+.cr.sel{background:var(--pric)}
+.cr .c{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.cr .nm{font:400 13px Rubik;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr .em{font:400 12px Rubik;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:12px;flex:none}
+.btn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:12px;font:500 13px Rubik;background:var(--hi);color:var(--tx);white-space:nowrap}
+.btn.pri{background:var(--pri);color:var(--crust)}
+.btn.ton{background:var(--pric);color:var(--pri)}
+.fld{display:flex;flex-direction:column;gap:4px}
+.fld label{font:500 11px Rubik;color:var(--tx3);letter-spacing:.04em;text-transform:uppercase}
+.fld .in{height:40px;border-radius:12px;background:var(--hi);display:flex;align-items:center;padding:0 12px;gap:8px;font:400 13px Rubik;color:var(--tx)}
+.fld .in.f{outline:2px solid var(--pri)}
+.fact{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 4px;border-bottom:1px solid var(--hi)}
+.fact .k{width:96px;flex:none;font:400 12px Rubik;color:var(--tx3)}
+.fact .v{flex:1;font:400 13px Rubik;color:var(--tx)}
+.tip{font:400 12px Rubik;color:var(--tx3)}
+.warn{display:flex;align-items:center;gap:8px;border-radius:12px;padding:8px 12px;background:color-mix(in srgb,var(--yel) 12%,transparent);color:var(--yel);font:400 12px Rubik}
+.pop{position:absolute;background:var(--mantle);border-radius:17px;outline:1px solid var(--hi2);box-shadow:0 12px 32px rgba(0,0,0,.45);padding:8px;display:flex;flex-direction:column;gap:2px;z-index:5}
+.mi{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:12px;color:var(--tx);font:400 13px Rubik;white-space:nowrap}
+.mi.on{background:var(--pric)}
+.mi .r{margin-left:auto;font:400 12px Rubik;color:var(--tx3)}
+.pchip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 4px 0 4px;border-radius:14px;background:var(--hi);font:400 13px Rubik;color:var(--tx);white-space:nowrap}
+.gchip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 8px;border-radius:14px;background:color-mix(in srgb,var(--mve) 20%,transparent);color:var(--tx);font:500 13px Rubik;white-space:nowrap}
+</style>
+</head><body><div class="board" id="board"></div><script>
+// Shared pieces of the Contacts boards. Every name, address and number is made up.
+const ic=(n,s=20,c="var(--tx2)",f=0)=>`<span class="ms" style="font-size:${s}px;color:${c};font-variation-settings:'FILL' ${f},'wght' 400,'GRAD' 0,'opsz' ${s<20?20:24}">${n}</span>`;
+const PRI="var(--pri)",T2="var(--tx2)",T3="var(--tx3)",TX="var(--tx)",CR="var(--crust)",YEL="var(--yel)",GRN="var(--grn)",RED="var(--red)",MVE="var(--mve)";
+const ini=n=>n.split(" ").map(x=>x[0]).slice(0,2).join("");
+const avc=["var(--pri)","var(--grn)","var(--yel)","var(--sky)","var(--red)","var(--tea)","var(--mve)","var(--pch)"];
+const avcol=n=>avc[[...n].reduce((s,c)=>s+c.charCodeAt(0),0)%avc.length];
+const av=(n,s=32)=>`<span style="width:${s}px;height:${s}px;background:${avcol(n)};border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:500 ${s>40?Math.round(s/2.6):s>28?13:11}px Rubik;color:var(--crust);flex:none">${ini(n)}</span>`;
+const gav=(s=32)=>`<span style="width:${s}px;height:${s}px;background:color-mix(in srgb,var(--mve) 22%,transparent);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none">${ic("group",s>28?18:15,MVE,1)}</span>`;
+// Address books: Nextcloud (the shared account) and a plain CardDAV one.
+const BOOKS=[{id:"nc",name:"Contacts",acc:"Nextcloud",col:"var(--pri)",n:142},{id:"rc",name:"Recently contacted",acc:"Nextcloud",col:"var(--pri)",n:37,ro:1},{id:"wk",name:"Work",acc:"Radicale",col:"var(--tea)",n:58}];
+// Groups: how each is stored on the server (the domain treats them alike).
+const GROUPS=[{id:"fam",name:"Family",n:5,noMail:1,src:"Nextcloud group (CATEGORIES)"},{id:"bg",name:"Board games",n:5,src:"vCard 4 group card (KIND:group)"},{id:"run",name:"Riverside Runners",n:12,src:"Apple group card (X-ADDRESSBOOKSERVER-KIND)"},{id:"tm",name:"Sync team",n:4,src:"Nextcloud group (CATEGORIES)",book:"wk"}];
+const PEOPLE=[
+ {n:"Ana Weiss",e:"ana.weiss@example.org",g:["fam"]},
+ {n:"Ben Okafor",e:"ben@okafor.example",g:["bg"]},
+ {n:"Clara Ortiz",e:"clara.ortiz@example.net",g:["fam","run"]},
+ {n:"Elif Demir",e:"elif.demir@example.com",g:["bg"]},
+ {n:"Hannah Cole",e:"hannah.cole@northwind.example",g:["tm"],b:"wk"},
+ {n:"Jonas Becker",e:"jonas.becker@northwind.example",g:["tm"],b:"wk"},
+ {n:"Leo Fischer",e:"leo.fischer@example.org",g:["bg","run"]},
+ {n:"Maya Lindqvist",e:"maya.lindqvist@example.net",g:["fam","bg"],sel:1},
+ {n:"Oma Lindqvist",e:"",tel:"+46 8 555 014 22",g:["fam"]},
+ {n:"Priya Natarajan",e:"priya.n@northwind.example",g:["tm"],b:"wk"},
+ {n:"Tomás Rivera",e:"tomas.rivera@example.com",g:["fam","run"]},
+];
+const win=(w,h,inner,cap)=>`<div>${cap?`<div class="cap">${cap}</div>`:""}<div class="win" style="width:${w}px;height:${h}px">${inner}</div></div>`;
+const head=(tag,title,rec)=>`<div class="vt"><span class="tag ${rec?"rec":""}">${tag}</span><h2>${title}</h2>${rec?`<span class="recl">recommended</span>`:""}</div>`;
+const note=t=>`<div class="note">${t}</div>`;
+const intro=(h,ps,q)=>`<div class="intro"><h1>${h}</h1>${ps.map(p=>`<p>${p}</p>`).join("")}</div>${q?`<div class="decide"><b>To pick</b><span>${q}</span></div>`:""}`;
+const variant=(tag,title,rec,body,n)=>`<div class="var">${head(tag,title,rec)}${body}${n?note(n):""}</div>`;
+// Sidebar: new contact, all, address books per account, groups, Accounts at the foot.
+function side(sel="all",w=248){
+  const si=(id,g,t,n,c)=>`<div class="si${id===sel?" on":""}">${c?`<span class="dot" style="background:${c}"></span>`:ic(g,18,id===sel?PRI:T3,id===sel?1:0)}${t}${n!=null?`<span class="n">${n}</span>`:""}</div>`;
+  return `<div class="side" style="width:${w}px">
+   <div class="btnc">${ic("person_add",18,PRI)}New contact<span class="kbd">n</span></div>
+   ${si("all","contacts","All contacts",237)}${si("fav","star","Favourites",9)}
+   <div class="grp">Nextcloud</div>${si("nc","","Contacts",142,"var(--pri)")}${si("rc","","Recently contacted",37,"var(--pri)")}
+   <div class="grp">Radicale</div>${si("wk","","Work",58,"var(--tea)")}
+   <div class="grp">Groups<span style="margin-left:auto">${ic("add",16,T3)}</span></div>
+   ${GROUPS.map(g=>si(g.id,"group",g.name,g.n)).join("")}
+   <div style="flex:1"></div><div class="si">${ic("manage_accounts",18,T3)}Accounts</div></div>`;}
+function rows(list,selName,w){let out="",last="";
+  for(const p of list){const L=p.n[0];if(L!==last){out+=`<div class="letter">${L}</div>`;last=L;}
+    out+=`<div class="cr${p.n===selName?" sel":""}">${av(p.n)}<div class="c"><span class="nm">${p.n}</span><span class="em">${p.e||`<span style="color:var(--yel)">no email</span> · ${p.tel}`}</span></div>${p.g.includes("fav")?ic("star",16,YEL,1):""}</div>`;}
+  return out;}
+function listPane(title,sub,list,sel,w=360,extra=""){
+  return `<div class="pane" style="width:${w}px;border-right:1px solid var(--hi)"><div class="lh"><h3>${title}</h3><span class="sub">${sub}</span></div>
+   <div class="search">${ic("search",18,T3)}Search names, addresses, companies<span class="kbd">/</span></div>${extra}<div style="overflow:hidden;flex:1">${rows(list,sel,w)}</div></div>`;}
+const gchips=ids=>ids.map(i=>{const g=GROUPS.find(x=>x.id===i);return `<span class="chip" style="background:color-mix(in srgb,var(--mve) 18%,transparent);color:var(--mve);height:24px;font-size:12px">${ic("group",14,MVE,1)}${g.name}</span>`}).join(" ");
+function contactDetail(){const p=PEOPLE.find(x=>x.sel);
+  const f=(k,v,a)=>`<div class="fact"><span class="k">${k}</span><span class="v">${v}</span>${a||""}</div>`;
+  return `<div class="pane" style="flex:1;padding:24px 32px;gap:16px">
+   <div style="display:flex;align-items:center;gap:20px">${av(p.n,72)}<div style="display:flex;flex-direction:column;gap:4px"><span style="font:500 24px Rubik">${p.n}</span><span class="tip" style="font-size:13px">Product designer · Northwind</span></div>
+    <div style="margin-left:auto;display:flex;gap:8px"><span class="btn pri">${ic("mail",18,CR)}Write</span><span class="btn">${ic("edit",18,TX)}Edit<span class="kbd" style="margin-left:4px">e</span></span><span class="ib" style="background:var(--hi)">${ic("more_vert",18,TX)}</span></div></div>
+   <div>${f("Email",`${p.e} <span class="tip">· home, preferred</span>`,ic("content_copy",16,T3))}${f("Email","maya@northwind.example <span class='tip'>· work</span>",ic("content_copy",16,T3))}
+   ${f("Phone","+46 70 555 01 93 <span class='tip'>· mobile</span>")}${f("Address","Ringvägen 12, 118 60 Stockholm")}${f("Birthday","14 March")}
+   ${f("Groups",gchips(p.g)+` <span class="chip" style="background:var(--hi);color:var(--tx2);height:24px;font-size:12px">${ic("add",14,T2)}Add</span>`)}
+   ${f("Address book",`<span class="dot" style="background:var(--pri);width:8px;height:8px"></span> Contacts · Nextcloud`)}</div>
+   <div class="tip">Synced 2 min ago · fields Contacts doesn't show are kept as they are on the server</div></div>`;}
+function groupDetail(gid="fam"){const g=GROUPS.find(x=>x.id===gid),m=PEOPLE.filter(p=>p.g.includes(gid));
+  return `<div class="pane" style="flex:1;padding:24px 32px;gap:16px">
+   <div style="display:flex;align-items:center;gap:20px">${gav(72)}<div style="display:flex;flex-direction:column;gap:4px"><span style="font:500 24px Rubik">${g.name}</span><span class="tip" style="font-size:13px">${g.n} members · Contacts (Nextcloud) · ${g.src}</span></div>
+    <div style="margin-left:auto;display:flex;gap:8px"><span class="btn pri">${ic("mail",18,CR)}Write to group</span><span class="btn">${ic("edit",18,TX)}Edit</span><span class="ib" style="background:var(--hi)">${ic("more_vert",18,TX)}</span></div></div>
+   <div class="warn">${ic("warning",18,YEL)}1 member has no email address: Oma Lindqvist is left out when you write to the group.</div>
+   <div style="display:flex;flex-direction:column;gap:2px">${m.map(p=>`<div class="cr" style="margin:0">${av(p.n)}<div class="c"><span class="nm">${p.n}</span><span class="em">${p.e||`<span style="color:var(--yel)">no email</span>`}</span></div>${ic("close",16,T3)}</div>`).join("")}
+    <div class="cr" style="margin:0;color:var(--tx3)"><span class="ib" style="border:1px dashed var(--hi2)">${ic("add",18,T3)}</span>Add members…</div></div></div>`;}
+function editDetail(){const p=PEOPLE.find(x=>x.sel);
+  const fl=(l,v,foc)=>`<div class="fld"><label>${l}</label><div class="in${foc?" f":""}">${v}</div></div>`;
+  return `<div class="pane" style="flex:1;padding:24px 32px;gap:14px">
+   <div style="display:flex;align-items:center;gap:20px">${av(p.n,72)}<span class="btn">${ic("photo_camera",18,TX)}Photo</span>
+    <div style="margin-left:auto;display:flex;gap:8px"><span class="btn">Cancel<span class="kbd" style="margin-left:4px">Esc</span></span><span class="btn pri">Save<span class="kbd" style="margin-left:4px;color:var(--crust);border-color:var(--crust)">Ctrl S</span></span></div></div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${fl("First name","Maya",1)}${fl("Last name","Lindqvist")}${fl("Company","Northwind")}${fl("Title","Product designer")}</div>
+   <div style="display:grid;grid-template-columns:1fr 140px 40px;gap:8px;align-items:end">${fl("Email","maya.lindqvist@example.net")}${fl("Type","home "+ic("expand_more",16,T3))}<span class="ib" style="height:40px;width:40px">${ic("star",18,YEL,1)}</span>
+    ${fl("","maya@northwind.example")}${fl("","work "+ic("expand_more",16,T3))}<span class="ib" style="height:40px;width:40px">${ic("star",18,T3)}</span></div>
+   <div style="display:flex;gap:8px"><span class="btn ton">${ic("add",16,PRI)}Email</span><span class="btn ton">${ic("add",16,PRI)}Phone</span><span class="btn ton">${ic("add",16,PRI)}Address</span><span class="btn ton">${ic("add",16,PRI)}Birthday</span><span class="btn ton">${ic("add",16,PRI)}Note</span></div>
+   <div class="fld"><label>Groups</label><div class="in" style="gap:6px">${gchips(p.g)}<span class="tip">type to add…</span></div></div>
+   <div class="tip">Saved to the server with its ETag: if someone changed Maya meanwhile, you see both and pick.</div></div>`;}
+const all=PEOPLE;
+let B=intro("Contacts window: CW1–CW3",[
+ "The Contacts app's window (decision <b>C1</b>): your address books (Nextcloud first, any CardDAV), contacts and groups; view, edit, and <b>Write</b> to a person or a group (opens a Mail compose window with them filled in). Real scale 1280 × 800 (CW3: 560 × 800). Accounts: <b>Nextcloud</b> (the shared account, blue) with Contacts and the read-only Recently contacted, <b>Radicale</b> (plain CardDAV, teal) with Work.",
+ "Groups look the same whatever the server stores (Nextcloud's categories, vCard 4 group cards, Apple's group cards); the detail says which. Edit is the same in every variant: the detail turns into fields in place."],
+ "CW1, CW2 or CW3 (recommended: <b>CW1</b>).");
+B+=variant("CW1","Three panes, like Mail: sidebar with address books and groups, list, detail",1,
+ `<div class="row">${win(1280,800,side("all")+listPane("All contacts","237",all,"Maya Lindqvist")+contactDetail(),"A contact")}</div>
+  <div class="row">${win(1280,800,side("fam")+listPane("Family","5 · Nextcloud group",all.filter(p=>p.g.includes("fam")),"")+groupDetail(),"A group: Write to group, the member without email named")}</div>
+  <div class="row">${win(1280,800,side("all")+listPane("All contacts","237",all,"Maya Lindqvist")+editDetail(),"Edit (e): in place, every variant")}</div>`,
+ "<b>Why recommended:</b> the same frame as Mail (MW1) and Calendar's sidebar: one way to move through every Spectra app; groups are always one click away, and the sidebar folds to a rail (<code>b</code>) as Mail's does. <b>Flaw:</b> three panes need a wide window; under ~900 px the detail replaces the list (Esc goes back).");
+function cw2(){const chips=[["All",1],["Contacts · Nextcloud"],["Work · Radicale"],["Family",0,1],["Board games",0,1],["Riverside Runners",0,1],["Sync team",0,1]];
+  const bar=`<div style="display:flex;align-items:center;gap:12px;padding:16px 16px 8px;width:100%"><span style="font:500 17px Rubik">Contacts</span><div class="search" style="margin:0;flex:1;max-width:520px">${ic("search",18,T3)}Search names, addresses, companies<span class="kbd">/</span></div><span class="btn ton" style="margin-left:auto">${ic("person_add",18,PRI)}New</span><span class="ib">${ic("manage_accounts",20,T2)}</span></div>
+   <div style="display:flex;gap:6px;padding:0 16px 12px;flex-wrap:wrap">${chips.map(([t,on,g])=>`<span style="display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;font:500 12px Rubik;${on?"background:var(--pric);color:var(--pri)":"background:var(--hi);color:var(--tx2)"}">${g?ic("group",15,MVE,1):""}${t}</span>`).join("")}</div>`;
+  return `<div style="display:flex;flex-direction:column;width:100%">${bar}<div style="display:flex;flex:1;min-height:0;border-top:1px solid var(--hi)">
+   <div class="pane" style="width:420px;border-right:1px solid var(--hi);overflow:hidden">${rows(all,"Maya Lindqvist",420)}</div>${contactDetail()}</div></div>`;}
+B+=variant("CW2","Two panes, address books and groups as filter chips over the list",0,
+ `<div class="row">${win(1280,800,cw2())}</div>`,
+ "One row of chips replaces the sidebar: more room for the list and detail. A group chip filters the list to its members and shows <b>Write to group</b> above it. <b>Flaw:</b> with many groups the chips wrap or scroll; no place for counts or the accounts' structure; unlike Mail and Calendar.");
+function cw3(){const tab=(t,on)=>`<span style="flex:1;height:36px;display:flex;align-items:center;justify-content:center;border-radius:12px;font:500 13px Rubik;${on?"background:var(--pric);color:var(--pri)":"color:var(--tx2)"}">${t}</span>`;
+  let L="",last="";for(const p of all.slice(4,11)){const l=p.n[0];if(l!==last){L+=`<div class="letter">${l}</div>`;last=l;}
+   if(p.sel)L+=`<div style="margin:4px 8px;border-radius:17px;background:var(--pric);padding:14px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:center;gap:12px">${av(p.n,48)}<div class="c" style="display:flex;flex-direction:column"><span style="font:500 15px Rubik">${p.n}</span><span class="tip">Product designer · Northwind</span></div><span class="ib" style="margin-left:auto">${ic("edit",18,T2)}</span></div>
+     <div style="display:flex;flex-direction:column;gap:6px;font:400 13px Rubik">${[["mail",p.e],["mail","maya@northwind.example"],["call","+46 70 555 01 93"],["cake","14 March"]].map(([g,t])=>`<div style="display:flex;gap:10px;align-items:center">${ic(g,16,T3)}${t}</div>`).join("")}</div>
+     <div style="display:flex;gap:6px">${gchips(p.g)}</div><div style="display:flex;gap:8px"><span class="btn pri">${ic("mail",16,CR)}Write</span><span class="btn">${ic("content_copy",16,TX)}Copy address</span></div></div>`;
+   else L+=`<div class="cr">${av(p.n)}<div class="c"><span class="nm">${p.n}</span><span class="em">${p.e||`<span style="color:var(--yel)">no email</span>`}</span></div></div>`;}
+  return `<div class="pane" style="width:100%"><div style="display:flex;gap:6px;padding:16px 16px 8px">${tab("People",1)}${tab("Groups")}${tab("Address books")}</div>
+   <div class="search">${ic("search",18,T3)}Search<span class="kbd">/</span></div><div style="overflow:hidden;flex:1">${L}</div>
+   <div style="display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid var(--hi)"><span class="btn ton">${ic("person_add",16,PRI)}New</span><span class="tip" style="margin-left:auto">237 contacts · 2 accounts</span></div></div>`;}
+B+=variant("CW3","One narrow column: a row opens into a card in place; Groups and Address books as tabs",0,
+ `<div class="row">${win(560,800,cw3())}</div>`,
+ "A small floating window, like a phone's contacts: fits beside Mail's compose. Edit opens the card's fields in place. <b>Flaw:</b> one thing at a time; groups and contacts never side by side, so adding members is a picker, not a drag; long cards push the list away.");
+document.getElementById("board").innerHTML=B;
+</script></body></html>

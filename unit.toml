@@ -1,0 +1,11 @@
+# The unit's facts (126): what it is, its tier, its decisions and its live test.
+kind = "app"
+tier = "experimental"
+what = "CardDAV address books and groups (Nextcloud and others): a service with a local store, its own window, completion and groups for Mail."
+decisions = ["C1"]
+options = ["programs.spectra.contacts"]
+config = "contacts.toml or config.toml [contacts]"
+live = [
+  "nix develop -c tools/gallery/render.sh <out> all and look at the PNGs",
+  "tools/sandbox --net tools/live-check: a local radicale with the three group forms and password_file; spectra-contacts list, sync, groups, expand, complete against it; never the user's Nextcloud or keyring",
+]

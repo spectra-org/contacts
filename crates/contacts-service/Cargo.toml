@@ -1,0 +1,31 @@
+[package]
+name = "spectra-contacts"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "spectra-contacts"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0.104"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+spectra-accounts = { git = "https://github.com/spectra-org/kit", branch = "master" }
+spectra-contacts-core = { path = "../contacts-core" }
+spectra-dav = { git = "https://github.com/spectra-org/kit", branch = "master", features = [
+  "login-v2",
+] }
+spectra-servicekit = { git = "https://github.com/spectra-org/kit", branch = "master" }
+spectra-qsapp = { git = "https://github.com/spectra-org/kit", branch = "master" }
+spectra-rt = { git = "https://github.com/spectra-org/kit", branch = "master" }
+spectra-secret = { git = "https://github.com/spectra-org/kit", branch = "master" }
+
+[dev-dependencies]
+spectra-dav = { git = "https://github.com/spectra-org/kit", branch = "master", features = [
+  "fake",
+] }
+tempfile = "3.27.0"
+toml = "1.1.8"

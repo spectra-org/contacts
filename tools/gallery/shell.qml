@@ -1,0 +1,137 @@
+import Quickshell
+import QtQuick
+import "shell/core"
+import "shell/modules/contacts"
+import "shell/designs/minimal"
+import "shell/designs/minimal/contacts"
+import "fake.js" as Fake
+
+// The Contacts window off-screen with fake data (render.sh): CW1's states
+// (a contact, a group, the editor, sharing, no account, the accounts
+// page), each written as a PNG.
+ShellRoot {
+    id: root
+
+    readonly property string out: Quickshell.env("GALLERY_OUT") || "."
+    readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
+    readonly property var all: ["ContactsWindow", "ContactsGroup", "ContactsEdit", "ContactsSharing", "ContactsEmpty", "ContactsAccounts", "ContactsAccountAdd"]
+    readonly property var pages: {
+        const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
+        return want.length === 0 ? all : want;
+    }
+    property int index: -1
+
+    function data(info: var, rows: var): var {
+        return {
+            info: info,
+            rows: rows,
+            groups: Fake.groups,
+            contacts: {
+                "cloud/contacts/maya.vcf": Fake.maya
+            }
+        };
+    }
+
+    function setUp(name: string): void {
+        const v = view.item;
+        v.page = "";
+        v.editing = false;
+        Contacts.filter = "all";
+        Contacts.selected = "";
+        let d = data(Fake.info(), Fake.rows);
+        switch (name) {
+        case "ContactsWindow":
+            Contacts.selected = "cloud/contacts/maya.vcf";
+            break;
+        case "ContactsGroup":
+            Contacts.filter = "group:cat:cloud/contacts:Family";
+            d = data(Fake.info(), Fake.rows.filter(r => Fake.family.includes(r.id)));
+            break;
+        case "ContactsEdit":
+            Contacts.selected = "cloud/contacts/maya.vcf";
+            break;
+        case "ContactsSharing":
+            Contacts.selected = "cloud/contacts/maya.vcf";
+            d = data(Fake.info({
+                sharing: true,
+                private: "initials"
+            }), Fake.rows);
+            break;
+        case "ContactsEmpty":
+            d = data(Fake.info({
+                accounts: [],
+                contacts: 0,
+                groups: 0
+            }), []);
+            d.groups = [];
+            break;
+        case "ContactsAccounts":
+        case "ContactsAccountAdd":
+            v.page = "accounts";
+            break;
+        }
+        Contacts.fake = d;
+        Contacts.refresh();
+        if (name === "ContactsEdit")
+            v.edit();
+        if (name === "ContactsAccountAdd")
+            Qt.callLater(() => v.accountsPage.pick("+"));
+    }
+
+    function next(): void {
+        index += 1;
+        if (index >= pages.length) {
+            Qt.quit();
+            return;
+        }
+        setUp(pages[index]);
+        grab.restart();
+    }
+
+    Component.onCompleted: {
+        ThemeFile.fake = {
+            style: root.style,
+            font: "rubik"
+        };
+        ContactsAccounts.sharedFake = [
+            {
+                name: "nextcloud",
+                kind: "nextcloud",
+                url: "https://cloud.example.org",
+                user: "me",
+                display_name: "Me"
+            }
+        ];
+        Qt.callLater(root.next);
+    }
+
+    FloatingWindow {
+        implicitWidth: 1300
+        implicitHeight: 860
+        color: Theme.surface
+
+        Rectangle {
+            id: win
+            width: 1200
+            height: 760
+            color: Theme.surface
+            Loader {
+                id: view
+                anchors.fill: parent
+                sourceComponent: ContactsView {}
+            }
+        }
+        Timer {
+            id: grab
+            interval: 900
+            onTriggered: {
+                const path = root.out + "/" + root.pages[root.index] + "-" + root.style + ".png";
+                win.grabToImage(r => {
+                    r.saveToFile(path);
+                    console.log("GALLERY WROTE " + path);
+                    root.next();
+                });
+            }
+        }
+    }
+}

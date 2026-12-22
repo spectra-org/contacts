@@ -4,7 +4,7 @@ Decisions that concern Contacts only, numbered C1, C2, …; the project's shared
 
 | # | Decision | Status |
 | --- | --- | --- |
-| C1 | [The app: CardDAV address books and groups (Nextcloud's CATEGORIES, vCard 4 and Apple group cards), SQLite, the kit's accounts with the shared Nextcloud account, a socket for Mail's completion and group expansion](C1-contacts-app.md) | proposed (the app accepted; CW, CG, CA to pick) |
+| C1 | [The app: CardDAV address books and groups (Nextcloud's CATEGORIES, vCard 4 and Apple group cards), SQLite, the kit's accounts with the shared Nextcloud account, a socket for Mail's completion and group expansion](C1-contacts-app.md) | accepted: CW1, CG3, CA1; groups to Bcc by default (Mail's `[compose] group_bcc`), preferred addresses, the shared Nextcloud account taken by itself |
 
 ## Questions for you
-- CW1, CW2 or CW3 (recommended CW1); CG1, CG2 or CG3 (recommended CG3); CA1 or CA2 (recommended CA1); the smaller ones in C1's **Open**.
+None open; C1's **Open** lists the later ones.

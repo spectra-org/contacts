@@ -1,0 +1,9 @@
+ContactsAvatar ContactsAvatar.qml
+ContactsDetail ContactsDetail.qml
+ContactsEditor ContactsEditor.qml
+ContactsFact ContactsFact.qml
+ContactsGroupDetail ContactsGroupDetail.qml
+ContactsList ContactsList.qml
+ContactsSidebar ContactsSidebar.qml
+ContactsView ContactsView.qml
+ContactsWindow ContactsWindow.qml

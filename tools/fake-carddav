@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# A local CardDAV server for live checks: radicale on 127.0.0.1 (no network
+# beyond loopback), user `me`, password `fake-pw` (plain htpasswd), seeded
+# with made-up cards in every group form Contacts reads:
+#   /me/contacts/  Nextcloud's: Family and Board games as CATEGORIES
+#   /me/cards4/    vCard 4 group cards (KIND:group, MEMBER:urn:uuid:), a
+#                  nested group and a mailto: member
+#   /me/apple/     Apple's vCard 3 group cards (X-ADDRESSBOOKSERVER-*)
+# Never the user's server.
+#   tools/fake-carddav <dir> [port]   runs in the foreground until killed;
+#   writes <dir>/pw (the password file) and <dir>/ready once seeded.
+set -euo pipefail
+dir=${1:?usage: fake-carddav <dir> [port]}
+port=${2:-5232}
+mkdir -p "$dir/store"
+printf 'me:fake-pw\n' >"$dir/users"
+printf 'fake-pw' >"$dir/pw"
+radicale --server-hosts "127.0.0.1:$port" --auth-type htpasswd \
+    --auth-htpasswd-filename "$dir/users" --auth-htpasswd-encryption plain \
+    --storage-filesystem-folder "$dir/store" --logging-level warning &
+rp=$!
+trap 'kill $rp 2>/dev/null; wait $rp 2>/dev/null' EXIT INT TERM
+u=http://127.0.0.1:$port/me
+for _ in $(seq 50); do
+    curl -s -o /dev/null -u me:fake-pw "$u/" && break
+    sleep 0.1
+done
+book() {
+    curl -s -f -o /dev/null -u me:fake-pw -X MKCOL -H 'Content-Type: application/xml' --data \
+        "<?xml version=\"1.0\"?><mkcol xmlns=\"DAV:\" xmlns:C=\"urn:ietf:params:xml:ns:carddav\"><set><prop><resourcetype><collection/><C:addressbook/></resourcetype><displayname>$2</displayname></prop></set></mkcol>" \
+        "$u/$1/"
+}
+card() { # <book> <file> <lines…>
+    local b=$1 f=$2
+    shift 2
+    local body="BEGIN:VCARD"
+    for l in "$@"; do body+=$'\r\n'"$l"; done
+    body+=$'\r\nEND:VCARD\r\n'
+    curl -s -f -o /dev/null -u me:fake-pw -X PUT -H 'Content-Type: text/vcard' --data-binary "$body" "$u/$b/$f"
+}
+book contacts Contacts
+card contacts ana.vcf VERSION:3.0 UID:ana "FN:Ana Weiss" "N:Weiss;Ana;;;" "EMAIL;TYPE=HOME:ana@home.example" "EMAIL;TYPE=WORK,pref:ana.weiss@example.org" "CATEGORIES:Family"
+card contacts clara.vcf VERSION:3.0 UID:clara "FN:Clara Ortiz" "EMAIL:clara.ortiz@example.net" "CATEGORIES:Family"
+card contacts maya.vcf VERSION:3.0 UID:maya "FN:Maya Lindqvist" "EMAIL:maya.lindqvist@example.net" "CATEGORIES:Family,Board games"
+card contacts oma.vcf VERSION:3.0 UID:oma "FN:Oma Lindqvist" "TEL;TYPE=HOME:+46 8 555 014 22" "CATEGORIES:Family"
+card contacts tomas.vcf VERSION:3.0 UID:tomas "FN:Tomás Rivera" "EMAIL:tomas.rivera@example.com" "CATEGORIES:Family"
+card contacts ben.vcf VERSION:3.0 UID:ben "FN:Ben Okafor" "EMAIL:ben@okafor.example" "CATEGORIES:Board games"
+book cards4 "Work"
+card cards4 hannah.vcf VERSION:4.0 UID:hannah "FN:Hannah Cole" "EMAIL;PREF=1:hannah.cole@northwind.example"
+card cards4 jonas.vcf VERSION:4.0 UID:jonas "FN:Jonas Becker" "EMAIL:jonas.becker@northwind.example"
+card cards4 priya.vcf VERSION:4.0 UID:priya "FN:Priya Natarajan" "EMAIL:priya.n@northwind.example"
+card cards4 team.vcf VERSION:4.0 UID:team KIND:group "FN:Team" MEMBER:urn:uuid:hannah MEMBER:urn:uuid:jonas MEMBER:urn:uuid:design
+card cards4 design.vcf VERSION:4.0 UID:design KIND:group "FN:Design" MEMBER:urn:uuid:priya MEMBER:urn:uuid:team MEMBER:mailto:design-list@northwind.example
+book apple "Club"
+card apple leo.vcf VERSION:3.0 UID:leo "FN:Leo Fischer" "EMAIL:leo.fischer@example.org"
+card apple elif.vcf VERSION:3.0 UID:elif "FN:Elif Demir" "EMAIL:elif.demir@example.com"
+card apple runners.vcf VERSION:3.0 UID:runners X-ADDRESSBOOKSERVER-KIND:group "FN:Riverside Runners" "N:Riverside Runners;;;;" X-ADDRESSBOOKSERVER-MEMBER:urn:uuid:leo X-ADDRESSBOOKSERVER-MEMBER:urn:uuid:elif
+touch "$dir/ready"
+echo "fake-carddav: http://127.0.0.1:$port/ (me / fake-pw), 3 address books"
+wait $rp

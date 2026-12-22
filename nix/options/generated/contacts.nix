@@ -1,0 +1,28 @@
+# The Nix options of the Rust config types (crates/contacts-core/src/config.rs).
+# Written to match them until spectra-org/shell/tools/nix-options/gen covers
+# this app (the shell takes no Contacts piece yet); keep both in step.
+{ lib, o }:
+let
+  t = lib.types;
+  d.Account = t.submodule { options = {
+    books = o.opt { type = (t.attrsOf d.BookOverride); description = "Address books by id (the last part of its address, see `spectra-contacts list`)."; };
+    kind = o.opt { type = d.Kind; description = "The account type: CardDAV (Nextcloud is CardDAV with its own sign-in)."; rust = "carddav"; };
+    name = o.req { type = t.str; description = "Its name: letters, digits, `.`, `_`, `-`."; };
+    password_command = o.opt { type = t.str; description = "A command printing the password."; rust = null; };
+    password_file = o.opt { type = t.str; description = "A file holding the password (its first line)."; rust = null; };
+    url = o.req { type = t.str; description = "The CardDAV address (Nextcloud: `https://cloud.example.org/remote.php/dav`)."; };
+    username = o.opt { type = t.str; description = "The CardDAV user."; rust = null; };
+  }; };
+  d.BookOverride = t.submodule { options = {
+    enable = o.opt { type = t.bool; description = "Sync and show it."; rust = true; };
+  }; };
+  d.Kind = t.enum [ "carddav" ];
+  d.Sharing = t.enum [ "initials" "shown" ];
+in
+{
+  accounts = o.opt { type = (t.listOf d.Account); description = "Accounts the config declares (optional): shown \"managed by config\"."; rust = [ ]; };
+  enable = o.opt { type = t.bool; description = "Use the contacts app (on where it is installed unless set)."; rust = false; };
+  recently_contacted = o.opt { type = t.bool; description = "Nextcloud's \"Recently contacted\" address book (people you mailed,\nkept by Nextcloud): synced and shown when true."; rust = false; };
+  refresh_min = o.opt { type = (t.ints.between 5 240); description = "Minutes between syncs (5-240)."; rust = 15; };
+  sharing = o.opt { type = d.Sharing; description = "What the window shows while a screen is shared."; rust = "initials"; };
+}

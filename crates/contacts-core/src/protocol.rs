@@ -1,0 +1,226 @@
+//! The service protocol: line JSON over the service's Unix socket
+//! (`paths::socket`), every message an object with a `type`. Version 1;
+//! see docs/protocol.md. Answers carry the request's `req` and go to the
+//! asker only.
+
+use serde::{Deserialize, Serialize};
+
+use crate::model::{
+    Completion, Contact, ContactInput, ContactRow, ContactsAccountForm, ContactsInfo, Expanded,
+    Group,
+};
+
+/// Bumped on any change a peer of another version could misread.
+pub const VERSION: u32 = 1;
+
+/// Client → service.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ClientMsg {
+    /// Optional; `client` names it in the log ("window", "mail", "cli").
+    Hello {
+        #[serde(default)]
+        client: String,
+    },
+    /// From a host (Spectra's daemon): a screen is shared.
+    Host { sharing: bool },
+    /// The list: every contact, or one address book's (`book`) or group's
+    /// members (`group`), filtered by `query`; reply `contacts`.
+    List {
+        #[serde(default)]
+        req: String,
+        #[serde(default)]
+        book: Option<String>,
+        #[serde(default)]
+        group: Option<String>,
+        #[serde(default)]
+        query: String,
+    },
+    /// One contact; reply `contact`.
+    Get {
+        #[serde(default)]
+        req: String,
+        id: String,
+    },
+    /// Every group; reply `groups`.
+    Groups {
+        #[serde(default)]
+        req: String,
+    },
+    /// Address completion: groups first, then people with an address,
+    /// ranked by use; reply `completions`. `limit` default 8, at most 50.
+    Complete {
+        #[serde(default)]
+        req: String,
+        query: String,
+        #[serde(default)]
+        limit: Option<usize>,
+    },
+    /// A group to addresses (each member's preferred one); members without
+    /// one come back in `skipped`; reply `expanded`.
+    Expand {
+        #[serde(default)]
+        req: String,
+        group: String,
+    },
+    /// Addresses just sent to (Mail): ranks completion, nothing else kept.
+    Used { addresses: Vec<String> },
+    /// Save a contact (`id`: an existing one, else a new one in `book`);
+    /// reply `saved`.
+    Save {
+        #[serde(default)]
+        req: String,
+        #[serde(default)]
+        id: Option<String>,
+        #[serde(default)]
+        book: Option<String>,
+        contact: ContactInput,
+    },
+    /// Delete a contact; reply `saved`.
+    Delete {
+        #[serde(default)]
+        req: String,
+        id: String,
+    },
+    /// Create a group (`id` none, in `book`) or rename one; `members` the
+    /// contact ids it should hold; reply `saved`.
+    SaveGroup {
+        #[serde(default)]
+        req: String,
+        #[serde(default)]
+        id: Option<String>,
+        #[serde(default)]
+        book: Option<String>,
+        name: String,
+        members: Vec<String>,
+    },
+    /// Delete a group (its members stay); reply `saved`.
+    DeleteGroup {
+        #[serde(default)]
+        req: String,
+        id: String,
+    },
+    /// Sync every account now.
+    Sync,
+    /// Stop the service.
+    Quit,
+    /// The accounts page (each answered `contacts_done`).
+    AccountAdd {
+        #[serde(default)]
+        req: String,
+        form: ContactsAccountForm,
+    },
+    AccountTest {
+        #[serde(default)]
+        req: String,
+        #[serde(default)]
+        account: Option<String>,
+        #[serde(default)]
+        form: Option<ContactsAccountForm>,
+    },
+    AccountLogin {
+        #[serde(default)]
+        req: String,
+        account: String,
+        #[serde(default)]
+        form: Option<ContactsAccountForm>,
+    },
+    AccountAnswer {
+        #[serde(default)]
+        req: String,
+        #[serde(default)]
+        address: Option<String>,
+        #[serde(default)]
+        code: Option<String>,
+        #[serde(default)]
+        field: Option<String>,
+        #[serde(default)]
+        secret: Option<String>,
+    },
+    AccountCancel {
+        #[serde(default)]
+        req: String,
+    },
+    AccountLogout {
+        #[serde(default)]
+        req: String,
+        account: String,
+    },
+    AccountRemove {
+        #[serde(default)]
+        req: String,
+        account: String,
+    },
+}
+
+/// Service → client.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ServerMsg {
+    /// First on every connection.
+    Hello {
+        version: u32,
+        pid: u32,
+        #[serde(default)]
+        build: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        exe: String,
+    },
+    /// The state (never a contact), on connect and on change.
+    State {
+        contacts: Box<ContactsInfo>,
+    },
+    /// Contacts or groups changed: ask again.
+    Changed,
+    Contacts {
+        req: String,
+        contacts: Vec<ContactRow>,
+    },
+    Contact {
+        req: String,
+        contact: Option<Box<Contact>>,
+    },
+    Groups {
+        req: String,
+        groups: Vec<Group>,
+    },
+    Completions {
+        req: String,
+        items: Vec<Completion>,
+    },
+    Expanded {
+        req: String,
+        expanded: Option<Expanded>,
+    },
+    /// A write's answer: `id` the saved one; `error` a kind (`conflict`,
+    /// `read_only`, `offline`, `not_found`, `bad_request`, …).
+    Saved {
+        req: String,
+        ok: bool,
+        #[serde(default)]
+        id: Option<String>,
+        #[serde(default)]
+        error: Option<String>,
+    },
+    /// The answer to an `account_*` request.
+    ContactsDone {
+        req: String,
+        ok: bool,
+        #[serde(default)]
+        error: Option<String>,
+    },
+    Error {
+        message: String,
+    },
+    /// The service stops because someone asked.
+    Bye,
+}
+
+pub fn line<T: Serialize>(m: &T) -> String {
+    let mut s = serde_json::to_string(m).unwrap_or_default();
+    s.push('\n');
+    s
+}
+
+#[cfg(test)]
+mod tests;

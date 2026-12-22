@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# The live check (unit.toml): Contacts against a local CardDAV server
+# (tools/fake-carddav: radicale, the three group forms), inside tools/sandbox
+# (private bus and runtime dir, temp HOME and config, nothing outlives it).
+# Never the user's Nextcloud, keyring or running service.
+#   tools/live-check [<spectra-contacts binary>]   default: the one on PATH
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+. "$here/lib/sandbox.sh"
+sandbox_reexec "$0" "$@"
+bin=${1:-$(command -v spectra-contacts)}
+w=$(mktemp -d)
+"$here/fake-carddav" "$w/dav" 5232 >"$w/dav.log" 2>&1 &
+dav=$!
+srv=""
+trap 'kill $srv $dav 2>/dev/null; wait 2>/dev/null' EXIT
+for _ in $(seq 100); do [ -e "$w/dav/ready" ] && break; sleep 0.1; done
+[ -e "$w/dav/ready" ] || { cat "$w/dav.log"; exit 1; }
+cat >"$w/contacts.toml" <<T
+enable = true
+[[accounts]]
+name = "local"
+url = "http://127.0.0.1:5232/"
+username = "me"
+password_file = "$w/dav/pw"
+T
+export SPECTRA_CONTACTS_CONFIG=$w/contacts.toml
+"$bin" serve >"$w/serve.log" 2>&1 &
+srv=$!
+fail=0
+check() { # <what> <expected text> <command…>
+    local what=$1 want=$2 out
+    shift 2
+    out=$("$@" 2>&1) || true
+    if grep -qF -- "$want" <<<"$out"; then
+        echo "ok    $what"
+    else
+        echo "FAIL  $what: wanted \"$want\" in:"
+        sed 's/^/      /' <<<"$out"
+        fail=1
+    fi
+}
+check "sync" "local: ok" "$bin" sync
+check "three address books" "cards4  Work" "$bin" list
+check "Nextcloud's categories" "Family  5 members, 4 with email  (categories)" "$bin" groups
+check "a vCard 4 group card" "Team  3 members" "$bin" groups
+check "an Apple group card" "Riverside Runners  2 members, 2 with email  (apple)" "$bin" groups
+check "Family, preferred addresses" "Ana Weiss <ana.weiss@example.org>" "$bin" expand "cat:local/contacts:Family"
+check "Family names who has none" "# Oma Lindqvist: no_email" "$bin" expand "cat:local/contacts:Family"
+check "nested groups, a cycle, mailto" "<design-list@northwind.example>" "$bin" expand "local/cards4/team.vcf"
+check "completion: groups first" "group Family  4 of 5" "$bin" complete fam
+check "search without accents" "Tomás Rivera" "$bin" search tomas
+grep -q "Ana\|example.org" "$w/serve.log" && { echo "FAIL  the log carries a name or address"; fail=1; } || echo "ok    the log has no names or addresses"
+"$bin" quit >/dev/null 2>&1 || true
+exit $fail

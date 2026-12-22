@@ -1,5 +1,5 @@
 # C1 Contacts: an app of its own for CardDAV address books and groups, for Mail
-Status: proposed (the app and the repo accepted: you, 2026-12-22, option A; the looks CW, CG, CA to pick) · Source: you ("i need contacts cardav (in my case nextcloud) supported so i can use those in mail … they must be working together then so i can send mail to a group from my cardav nextcloud thing"; option A, its own repo; "i still want code reusage dav code") + inferred (everything below not quoted)
+Status: accepted (you, 2026-12-22: "CA1, CW1, CG3. bcc yes default but i can set it to do it different if i want? preferred address. it should take nextcloud account like calendar does"; building) · Source: you ("i need contacts cardav (in my case nextcloud) supported so i can use those in mail … they must be working together then so i can send mail to a group from my cardav nextcloud thing"; option A, its own repo; "i still want code reusage dav code") + inferred (everything below not quoted)
 
 **Decision (inferred unless marked):**
 - **The app (you: option A):** its own repo `contacts`, built like calendar and mail: `crates/contacts-core` (`spectra-contacts-core`: config, the socket protocol and wire types, paths, launch; what Mail depends on), `crates/contacts-service` (`spectra-contacts`: `serve`, the domain, ports and adapters, the store, the CLI), `shell/` (the window, `contacts-app.qml`), `nix/`. Kit: `spectra-dav` (shell 186), `spectra-servicekit`, `spectra-accounts`, `spectra-secret`, `spectra-qsapp`, `spectra-rt`; QML by links. No shell piece in v1.
@@ -28,3 +28,17 @@ Status: proposed (the app and the repo accepted: you, 2026-12-22, option A; the 
 - With no account and a shared Nextcloud account: take it by itself like Calendar (`accounts::auto`) or ask (CA2's card)?
 - "Recently contacted" (Nextcloud's own list of people you mailed): listed and off (recommended), on, or hidden.
 - Later: Calendar invitees, the launcher's contact search, Mail's "Add sender to contacts", photos from Gravatar (never by default: a request with the address).
+
+**Picked (you, 2026-12-22):** **CW1** (three panes), **CG3** (a group chip that unfolds), **CA1** (the kit's steps). The answers to Open:
+- **Groups go to Bcc by default**, changeable: Mail's config `[compose] group_bcc = true` (default; `false` puts a group where you typed it), and per mail the chip's menu (Send as Bcc / Send as To). It lives in **Mail's** config, not Contacts': it is a sending choice Mail makes, and Contacts only lists and expands groups (inferred).
+- **`expand` gives each member's preferred address** (the `PREF`/`TYPE=pref` one, else the first).
+- **The shared Nextcloud account is taken by itself, like Calendar** (`accounts::auto`: with no account in the config or the app, once per shared account, remembered in `contacts/shared-used.json`); CA1's steps stay for other CardDAV servers, a second Nextcloud, or after the auto account was removed. CA2 is not built.
+- Not answered, so the recommendation holds: "Recently contacted" is listed and off.
+
+**Built (2026-12-22; where it differs from the plan above, inferred):**
+- **Search and completion in memory, not FTS5:** every card is parsed into an index at each sync (a few thousand cards at most); matching folds case and common accents ("tomas" finds Tomás). SQLite keeps the cards as the server sent them, the books' sync tokens and the `used` counts. FTS5 waits until an address book is too big for this.
+- **Sync:** `sync-collection` where the server has it (Nextcloud, radicale), else the ETag listing with `addressbook-multiget` of the changed cards; no ctag. A token the server no longer knows starts a full listing.
+- **A write over a changed card** (412) is refused as `conflict`, the book is synced again and the editor says so; the side-by-side choice of Calendar is not built.
+- **`expand`** gives the preferred address only (the `emails: "all"` mode is not built: nothing asks for it).
+- **Write** in the window runs `spectra-mail compose --to …` / `--group <id>` (Mail's side adds those options).
+- **No ports for the store:** `ports.rs` has `Remote` (the server); the SQLite store is used directly (one adapter, tested in memory).

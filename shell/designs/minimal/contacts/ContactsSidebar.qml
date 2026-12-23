@@ -115,24 +115,34 @@ Rectangle {
                 key: "all"
                 count: String(Contacts.info.contacts ?? 0)
             }
+            StableKeys {
+                id: accountKeys
+                source: Contacts.oneSource ? [] : (Contacts.info.accounts ?? []).map(a => a.name)
+            }
             Repeater {
-                model: Contacts.oneSource ? [] : Contacts.info.accounts ?? []
+                model: accountKeys.keys
                 delegate: Column {
                     id: acc
-                    required property var modelData
+                    required property string modelData
+                    readonly property var account: (Contacts.info.accounts ?? []).find(a => a.name === modelData) ?? ({})
                     width: col.width
                     spacing: 2
+                    StableKeys {
+                        id: bookKeys
+                        source: (acc.account.books ?? []).filter(b => b.enabled !== false).map(b => b.key)
+                    }
                     Head {
-                        text: acc.modelData.name
+                        text: acc.modelData
                     }
                     Repeater {
-                        model: (acc.modelData.books ?? []).filter(b => b.enabled !== false)
+                        model: bookKeys.keys
                         delegate: Row_ {
-                            required property var modelData
+                            required property string modelData
+                            readonly property var book: (acc.account.books ?? []).find(b => b.key === modelData) ?? ({})
                             dot: Theme.blue
-                            label: modelData.name
-                            key: "book:" + modelData.key
-                            count: String(modelData.contacts)
+                            label: book.name ?? ""
+                            key: "book:" + modelData
+                            count: String(book.contacts ?? 0)
                         }
                     }
                 }
@@ -141,14 +151,19 @@ Rectangle {
                 visible: Contacts.groups.length > 0
                 text: "Groups"
             }
+            StableKeys {
+                id: groupKeys
+                source: Contacts.groups.map(g => g.id)
+            }
             Repeater {
-                model: Contacts.groups
+                model: groupKeys.keys
                 delegate: Row_ {
-                    required property var modelData
+                    required property string modelData
+                    readonly property var group: Contacts.groups.find(g => g.id === modelData) ?? ({})
                     icon: "group"
-                    label: modelData.name
-                    key: "group:" + modelData.id
-                    count: String(modelData.members.length)
+                    label: group.name ?? ""
+                    key: "group:" + modelData
+                    count: String((group.members ?? []).length)
                 }
             }
         }

@@ -69,10 +69,20 @@ Singleton {
         }, fields));
     }
 
+    // Same content: the same array, so the list and the sidebar keep their rows.
+    function setRows(r: var): void {
+        if (JSON.stringify(r) !== JSON.stringify(rows))
+            rows = r;
+    }
+    function setGroups(g: var): void {
+        if (JSON.stringify(g) !== JSON.stringify(groups))
+            groups = g;
+    }
+
     function refresh(): void {
         if (fake !== null) {
-            rows = fake.rows ?? [];
-            groups = fake.groups ?? [];
+            setRows(fake.rows ?? []);
+            setGroups(fake.groups ?? []);
             contact = (fake.contacts ?? {})[selected] ?? null;
             return;
         }
@@ -82,11 +92,11 @@ Singleton {
             group: f.startsWith("group:") ? f.slice(6) : null,
             query: query
         }, m => {
-            root.rows = m.contacts ?? [];
+            root.setRows(m.contacts ?? []);
             if (root.rows.length > 0)
                 root.probeAt("listed");
         });
-        request("groups", {}, m => root.groups = m.groups ?? []);
+        request("groups", {}, m => root.setGroups(m.groups ?? []));
         open(selected);
     }
 

@@ -18,6 +18,11 @@
     }: let
         kit = inputs'.kit.packages.spectra-qml-kit;
     in {
+        checks.settings = import ../tests/settings.nix {
+            inherit pkgs;
+            home = {imports = [../home];};
+            contacts = config.packages.spectra-contacts;
+        };
         packages.spectra-contacts = pkgs.callPackage ../package.nix {
             inherit (config.packages) spectra-workspace;
             spectra-qml-kit = kit;

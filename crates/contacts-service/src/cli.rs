@@ -32,6 +32,7 @@ usage: spectra-contacts <command>
   expand <group id>        a group's addresses (each one's preferred)
   complete <words>         what Mail's address field would offer
   quit                     stop the service
+  config check <file>      load a contacts.toml as the service would (exit 1 if not)
   restart                  stop it and start a new one
 
 config: SPECTRA_CONTACTS_CONFIG, else ~/.config/spectra/contacts.toml, else
@@ -62,6 +63,8 @@ pub enum Cmd {
     Complete(String),
     Quit,
     Restart,
+    /// `config check <file>`: loads a contacts.toml as the service would.
+    ConfigCheck(std::path::PathBuf),
     Help,
 }
 
@@ -122,6 +125,12 @@ pub fn parse(args: Vec<String>) -> anyhow::Result<Cmd> {
             }
             Cmd::Complete(q)
         }
+        "config" => {
+            if it.next().as_deref() != Some("check") {
+                bail!("config: usage: config check <file>");
+            }
+            Cmd::ConfigCheck(it.next().context("config check needs a file")?.into())
+        }
         "quit" => Cmd::Quit,
         "restart" => Cmd::Restart,
         other => bail!("unknown command {other:?}\n\n{USAGE}"),
@@ -144,6 +153,13 @@ pub async fn run(cmd: Cmd) -> anyhow::Result<()> {
             Ok(())
         }
         Cmd::Serve => bail!("serve runs in main"),
+        Cmd::ConfigCheck(path) => {
+            let text = std::fs::read_to_string(&path)
+                .with_context(|| format!("read {}", path.display()))?;
+            spectra_contacts_core::config::file::parse_contacts_toml(&text)?;
+            println!("{}: ok", path.display());
+            Ok(())
+        }
         Cmd::App { args, contact } => app::run(args, contact),
         Cmd::Login { url, name } => login::login(&url, &name).await,
         Cmd::Logout { name } => login::logout(&name).await,
@@ -219,6 +235,16 @@ mod tests {
 
     fn p(a: &[&str]) -> anyhow::Result<Cmd> {
         parse(a.iter().map(|s| s.to_string()).collect())
+    }
+
+    #[test]
+    fn config_check_parses() {
+        assert_eq!(
+            p(&["config", "check", "a.toml"]).unwrap(),
+            Cmd::ConfigCheck("a.toml".into())
+        );
+        assert!(p(&["config", "check"]).is_err());
+        assert!(p(&["config", "other", "a.toml"]).is_err());
     }
 
     #[test]

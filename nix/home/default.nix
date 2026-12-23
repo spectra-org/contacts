@@ -11,6 +11,7 @@
             what = ''
                 the contacts app: spectra-contacts (service and CLI); its window
                 opens on Add account until one is added in the app'';
+            check = cfg: "${cfg.package}/bin/spectra-contacts config check";
             unit = cfg: {
                 description = "Spectra contacts service (CardDAV sync)";
                 exec = "${cfg.package}/bin/spectra-contacts serve";

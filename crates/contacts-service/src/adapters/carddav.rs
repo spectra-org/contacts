@@ -141,11 +141,9 @@ impl Remote for CardDav {
         self.dav.delete(url, etag).await
     }
 
-    // The kit's transport reads a body as text: an image that is no UTF-8
-    // fails here (no photo, initials) until it carries bytes.
     async fn photo(&self, url: &str) -> Result<Vec<u8>, DavError> {
-        let (_, r) = self.dav.send(spectra_dav::Request::new("GET", url)).await?;
-        Ok(r.body.into_bytes())
+        let max = crate::adapters::photos::MAX_BYTES as u64;
+        self.dav.get_bytes(&self.url, url, max).await
     }
 }
 

@@ -12,10 +12,9 @@ pub const ROOT: &str = "/remote.php/dav";
 pub const HOME: &str = "/remote.php/dav/addressbooks/users/me/";
 pub const CONTACTS: &str = "/remote.php/dav/addressbooks/users/me/contacts/";
 pub const SYSTEM: &str = "/remote.php/dav/addressbooks/users/me/z-server-generated--system/";
-/// A linked photo on the same server (a plain-text image: the kit's fake
-/// carries text bodies), and one elsewhere.
-pub const PHOTO: &str = "/remote.php/dav/photos/maya.ppm";
-pub const PPM: &str = "P3\n2 2\n255\n255 0 0 0 255 0 0 0 255 255 255 255\n";
+/// A linked photo on the same server (a PNG: binary, no UTF-8), and one
+/// elsewhere.
+pub const PHOTO: &str = "/remote.php/dav/photos/maya.png";
 pub const FOREIGN: &str = "https://photos.example.invalid/clara.jpg";
 pub const RECENT: &str =
     "/remote.php/dav/addressbooks/users/me/z-app-generated--contactsinteraction--recent/";
@@ -75,7 +74,12 @@ pub fn nextcloud() -> Arc<Server> {
         "\"admin\"",
         &card("admin", "Robin Admin", "EMAIL:robin.admin@example.org\r\n"),
     );
-    s.route("GET", PHOTO, 200, PPM);
+    s.route_bytes(
+        "GET",
+        PHOTO,
+        200,
+        &crate::adapters::photos::tests::png(40, 40),
+    );
     s.put_object(
         &format!("{RECENT}r1.vcf"),
         "\"r1\"",

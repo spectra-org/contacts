@@ -35,11 +35,16 @@ fn has_pref_type(p: &Prop) -> bool {
 }
 
 /// A short stable name for the card's photo (FNV-1a of its value), the
-/// thumbnail's file name; `None` without a photo.
-pub fn key(c: &Card) -> Option<String> {
+/// thumbnail's file name; `None` without a photo. A link's key also holds
+/// the card's `etag`: the file at the same address may change, and the
+/// card's version moves with it (Nextcloud keeps the photo in the card),
+/// so a new version is fetched again; an inline photo needs no such hint.
+pub fn key(c: &Card, etag: Option<&str>) -> Option<String> {
     let p = prop(c)?;
+    let link = matches!(photo_of(p), Some(Photo::Uri(_)));
+    let version = etag.filter(|_| link).unwrap_or("");
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in p.value.trim().bytes() {
+    for b in p.value.trim().bytes().chain(version.bytes()) {
         h ^= u64::from(b);
         h = h.wrapping_mul(0x0100_0000_01b3);
     }
@@ -65,7 +70,10 @@ fn decode(s: &str) -> Option<Vec<u8>> {
 
 /// The card's photo, if it has one this app can read.
 pub fn photo(c: &Card) -> Option<Photo> {
-    let p = prop(c)?;
+    photo_of(prop(c)?)
+}
+
+fn photo_of(p: &Prop) -> Option<Photo> {
     let v = p.value.trim();
     let enc = p.param("ENCODING");
     if enc
@@ -138,11 +146,24 @@ mod tests {
 
     #[test]
     fn the_key_follows_the_photo() {
-        let a = key(&card("PHOTO;ENCODING=b:aGVsbG8=")).unwrap();
+        let a = key(&card("PHOTO;ENCODING=b:aGVsbG8="), None).unwrap();
         assert_eq!(a.len(), 16);
-        assert_eq!(key(&card("PHOTO;ENCODING=b:aGVsbG8=")), Some(a.clone()));
-        assert_ne!(key(&card("PHOTO;ENCODING=b:aGVsbG9=")), Some(a));
-        assert_eq!(key(&card("NOTE:x")), None);
+        assert_eq!(
+            key(&card("PHOTO;ENCODING=b:aGVsbG8="), Some("\"e2\"")),
+            Some(a.clone()),
+            "an inline photo ignores the card's version"
+        );
+        assert_ne!(key(&card("PHOTO;ENCODING=b:aGVsbG9="), None), Some(a));
+        assert_eq!(key(&card("NOTE:x"), None), None);
+    }
+
+    #[test]
+    fn a_links_key_follows_the_cards_version() {
+        let c = card("PHOTO;VALUE=uri:https://dav.example.invalid/p/ana.jpg");
+        let e1 = key(&c, Some("\"e1\"")).unwrap();
+        assert_eq!(key(&c, Some("\"e1\"")), Some(e1.clone()));
+        assert_ne!(key(&c, Some("\"e2\"")), Some(e1.clone()));
+        assert_ne!(key(&c, None), Some(e1));
     }
 
     #[test]

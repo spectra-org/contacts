@@ -56,6 +56,7 @@ pub trait Remote {
         etag: Option<&str>,
     ) -> impl Future<Output = Result<Option<String>, DavError>>;
     fn delete(&self, url: &str, etag: Option<&str>) -> impl Future<Output = Result<(), DavError>>;
-    /// A photo the card links to, on the account's own server.
+    /// A photo the card links to, at most `photos::MAX_BYTES`; only on the
+    /// account's own server (elsewhere: `DavError::Redirect`, nothing sent).
     fn photo(&self, url: &str) -> impl Future<Output = Result<Vec<u8>, DavError>>;
 }

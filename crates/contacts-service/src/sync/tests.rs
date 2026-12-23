@@ -102,11 +102,45 @@ async fn linked_photos_only_from_the_accounts_own_server() {
     );
     let ix = Index::new(db.entries().unwrap());
     let maya = ix.get("nc/contacts/maya.vcf").unwrap();
-    assert!(photos.have(&photo::key(&maya.card).unwrap()).is_some());
+    let first = photo::key(&maya.card, maya.etag.as_deref()).unwrap();
+    assert!(photos.have(&first).is_some());
     sync_photos(&r, &mut db, &photos, &a, &mut failed)
         .await
         .unwrap();
     assert_eq!(s.count("GET"), 1, "made once");
+    // A new version of the card (its photo changed behind the same link):
+    // fetched again under a new key.
+    let path = format!("{CONTACTS}maya.vcf");
+    let (_, vcard) = s.object(&path).unwrap();
+    s.put_object(&path, "\"maya-2\"", &vcard);
+    sync_account(&r, &mut db, &cfg(""), &a).await.unwrap();
+    let made = sync_photos(&r, &mut db, &photos, &a, &mut failed)
+        .await
+        .unwrap();
+    assert_eq!((made, s.count("GET")), (1, 2));
+    let ix = Index::new(db.entries().unwrap());
+    let maya = ix.get("nc/contacts/maya.vcf").unwrap();
+    let second = photo::key(&maya.card, maya.etag.as_deref()).unwrap();
+    assert_ne!(second, first);
+    assert!(photos.have(&second).is_some());
+}
+
+#[spectra_rt::test]
+async fn a_photo_over_the_cap_is_initials_not_offline() {
+    let s = nextcloud();
+    let big = vec![0x89; crate::adapters::photos::MAX_BYTES + 1];
+    s.route_bytes("GET", PHOTO, 200, &big);
+    let r = remote(&s);
+    let mut db = Db::memory().unwrap();
+    let t = tempfile::tempdir().unwrap();
+    let photos = Photos::new(t.path().join("photos"));
+    let a = account("");
+    sync_account(&r, &mut db, &cfg(""), &a).await.unwrap();
+    let mut failed = HashSet::new();
+    let made = sync_photos(&r, &mut db, &photos, &a, &mut failed)
+        .await
+        .unwrap();
+    assert_eq!((made, failed.len()), (0, 1));
 }
 
 #[spectra_rt::test]

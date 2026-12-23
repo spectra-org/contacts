@@ -98,7 +98,8 @@ pub const MAX_FETCH: usize = 100;
 /// Fetches the photos the account's cards link to on its own server that
 /// have no thumbnail yet (a link elsewhere is never fetched: it would tell
 /// that server who looks, and the sign-in is not sent there); `failed`
-/// keys are not asked again. How many were made.
+/// keys are not asked again (a new card version is a new key). How many
+/// were made.
 pub async fn sync_photos<R: Remote>(
     r: &R,
     db: &mut Db,
@@ -114,9 +115,14 @@ pub async fn sync_photos<R: Remote>(
         .entries()?
         .iter()
         .filter(|e| e.book.starts_with(&prefix))
-        .filter_map(|e| match (photo::key(&e.card), photo::photo(&e.card)) {
-            (Some(k), Some(Photo::Uri(u))) => Some((k, u)),
-            _ => None,
+        .filter_map(|e| {
+            match (
+                photo::key(&e.card, e.etag.as_deref()),
+                photo::photo(&e.card),
+            ) {
+                (Some(k), Some(Photo::Uri(u))) => Some((k, u)),
+                _ => None,
+            }
         })
         .filter(|(k, u)| {
             let here = origin(u);

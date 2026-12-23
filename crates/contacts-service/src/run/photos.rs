@@ -12,7 +12,7 @@ impl Worker {
     pub(super) fn attach_photos(&mut self, entries: &mut [Entry]) {
         let mut keep = HashSet::new();
         for e in entries.iter_mut() {
-            let Some(key) = photo::key(&e.card) else {
+            let Some(key) = photo::key(&e.card, e.etag.as_deref()) else {
                 continue;
             };
             keep.insert(key.clone());

@@ -24,6 +24,8 @@ in {
             description = "Spectra contacts service (CardDAV sync)";
             after = ["graphical-session.target"];
             partOf = ["graphical-session.target"];
+            # The session's programs (xdg-open's handlers, protonmail-bridge), not only the unit's few.
+            path = ["/etc/profiles/per-user/%u" "/run/current-system/sw"];
             environment.SPECTRA_SERVICES = "systemd";
             serviceConfig = {
                 Type = "exec";

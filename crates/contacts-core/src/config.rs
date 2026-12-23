@@ -101,6 +101,11 @@ pub struct Config {
     /// address), `<account>/<id>` or address. An account's `books.<id>`
     /// `enable = true` brings one back.
     pub hide_books: Vec<String>,
+    /// Where a new contact goes when the one adding it names no book (Mail's
+    /// Add to contacts): a book by name, id, `<account>/<id>` or address,
+    /// like `hide_books`; empty or none writable: the first writable book
+    /// of the first account.
+    pub default_book: String,
     /// What the window shows while a screen is shared.
     pub sharing: Sharing,
     /// Accounts the config declares (optional): shown "managed by config".
@@ -116,6 +121,7 @@ impl Default for Config {
             recently_contacted: false,
             system_address_book: false,
             hide_books: Vec::new(),
+            default_book: String::new(),
             sharing: Sharing::Initials,
             accounts: Vec::new(),
         }
@@ -138,16 +144,7 @@ impl Config {
         if let Some(o) = a.books.get(b.id) {
             return o.enable;
         }
-        let key = format!("{}/{}", a.name, b.id);
-        let url = b.url.trim_end_matches('/');
-        let hidden = self.hide_books.iter().map(|h| h.trim()).any(|h| {
-            !h.is_empty()
-                && (h.eq_ignore_ascii_case(b.name)
-                    || h == b.id
-                    || h == key
-                    || h.trim_end_matches('/') == url)
-        });
-        if hidden {
+        if self.hide_books.iter().any(|h| names(h, &a.name, b)) {
             return false;
         }
         if is_recently_contacted(b.id) {
@@ -172,3 +169,40 @@ pub fn is_system_address_book(id: &str) -> bool {
 
 #[cfg(test)]
 mod tests;
+
+/// Whether `h` names the book: its name (any case), id, `<account>/<id>`
+/// or address.
+fn names(h: &str, account: &str, b: BookRef) -> bool {
+    let h = h.trim();
+    !h.is_empty()
+        && (h.eq_ignore_ascii_case(b.name)
+            || h == b.id
+            || h == format!("{account}/{}", b.id)
+            || h.trim_end_matches('/') == b.url.trim_end_matches('/'))
+}
+
+/// A synced address book, for the default book.
+#[derive(Clone, Copy, Debug)]
+pub struct Synced<'a> {
+    pub account: &'a str,
+    pub book: BookRef<'a>,
+    pub writable: bool,
+}
+
+impl Config {
+    /// Where a new contact without a book goes (`<account>/<id>`): the
+    /// writable book `default_book` names, else the first writable book of
+    /// the first account (the config's order), else of any.
+    pub fn book_for_new(&self, books: &[Synced]) -> Option<String> {
+        let key = |b: &Synced| format!("{}/{}", b.account, b.book.id);
+        let ok = || books.iter().filter(|b| b.writable);
+        if let Some(b) = ok().find(|b| names(&self.default_book, b.account, b.book)) {
+            return Some(key(b));
+        }
+        self.accounts
+            .iter()
+            .find_map(|a| ok().find(|b| b.account == a.name))
+            .or_else(|| ok().next())
+            .map(key)
+    }
+}

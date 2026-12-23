@@ -151,6 +151,16 @@ fn on_line(l: &str, ctx: &Ctx, out: &UnboundedSender<ServerMsg>) {
             req,
             expanded: ix().expand(&group),
         }),
+        ClientMsg::Lookup { req, addresses } => send(ServerMsg::Found {
+            req,
+            items: ix().lookup(&addresses),
+        }),
+        ClientMsg::AddAddress { req, id, address } => {
+            write(ctx, out, req, Op::AddAddress { id, address })
+        }
+        ClientMsg::RemoveAddress { req, id, address } => {
+            write(ctx, out, req, Op::RemoveAddress { id, address })
+        }
         ClientMsg::Used { addresses } => {
             let _ = ctx.ops.send(Request {
                 op: Op::Used(addresses),

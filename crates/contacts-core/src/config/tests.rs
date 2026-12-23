@@ -78,3 +78,46 @@ fn spectra_table_and_checks() {
     }
     assert!(check_url("http://127.0.0.1:5232/").is_ok());
 }
+
+#[test]
+fn a_new_contact_goes_to_the_default_book() {
+    let c = parse_contacts_toml(
+        "[[accounts]]\nname = \"b\"\nurl = \"https://b.example/dav\"\n[[accounts]]\nname = \"a\"\nurl = \"https://a.example/dav\"\n",
+    )
+    .unwrap();
+    let book = |account, id, name, writable| Synced {
+        account,
+        book: BookRef { id, name, url: "" },
+        writable,
+    };
+    let books = [
+        book("a", "contacts", "Contacts", true),
+        book("b", "shared", "Shared", false),
+        book("b", "work", "Work", true),
+    ];
+    assert_eq!(
+        c.book_for_new(&books).as_deref(),
+        Some("b/work"),
+        "first account's first writable"
+    );
+    let named = |d: &str| Config {
+        default_book: d.into(),
+        ..c.clone()
+    };
+    assert_eq!(
+        named("contacts").book_for_new(&books).as_deref(),
+        Some("a/contacts")
+    );
+    assert_eq!(
+        named("CONTACTS").book_for_new(&books).as_deref(),
+        Some("a/contacts")
+    );
+    assert_eq!(
+        named("b/shared").book_for_new(&books).as_deref(),
+        Some("b/work"),
+        "read-only: the fallback"
+    );
+    assert_eq!(c.book_for_new(&books[1..2]), None);
+    let c2 = parse_contacts_toml("default_book = \"Family\"\n").unwrap();
+    assert_eq!(c2.default_book, "Family");
+}

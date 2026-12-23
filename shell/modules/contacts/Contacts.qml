@@ -108,6 +108,13 @@ Singleton {
         });
     }
 
+    // One contact in All contacts, the search cleared (Open in Contacts).
+    function reveal(id: string): void {
+        query = "";
+        show("all");
+        open(id);
+    }
+
     function show(f: string): void {
         filter = f;
         selected = "";

@@ -156,6 +156,7 @@ pub async fn serve(mut o: Opts) -> anyhow::Result<()> {
             pid: std::process::id(),
             build: me.id,
             exe: me.exe,
+            features: protocol::FEATURES.iter().map(|f| f.to_string()).collect(),
         }),
         clients: Default::default(),
         closing: Default::default(),

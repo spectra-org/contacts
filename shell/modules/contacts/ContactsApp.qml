@@ -30,5 +30,11 @@ AppWindowState {
         function quit(): void {
             root.quit();
         }
+        // Open on one contact (`spectra-contacts app --contact <id>`, Mail's
+        // Open in Contacts).
+        function show(id: string): void {
+            Contacts.reveal(id);
+            root.open();
+        }
     }
 }

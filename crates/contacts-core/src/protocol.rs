@@ -7,11 +7,19 @@ use serde::{Deserialize, Serialize};
 
 use crate::model::{
     Completion, Contact, ContactInput, ContactRow, ContactsAccountForm, ContactsInfo, Expanded,
-    Group,
+    Found, Group,
 };
 
 /// Bumped on any change a peer of another version could misread.
 pub const VERSION: u32 = 1;
+
+/// What this service answers beyond version 1's first set (C3), in its
+/// `hello`: a client asks only for what is listed, so an older service is
+/// "not offered", never an error.
+pub const FEATURES: &[&str] = &["lookup", "add_address", "remove_address", "default_book"];
+
+/// At most this many addresses in one `lookup`.
+pub const LOOKUP_MAX: usize = 200;
 
 /// Client → service.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -63,9 +71,33 @@ pub enum ClientMsg {
         req: String,
         group: String,
     },
+    /// Which of these addresses belong to a contact (at most `LOOKUP_MAX`,
+    /// any case); reply `found` with the known ones only.
+    Lookup {
+        #[serde(default)]
+        req: String,
+        addresses: Vec<String>,
+    },
+    /// One more address for a contact (nothing written when it has it);
+    /// reply `saved`.
+    AddAddress {
+        #[serde(default)]
+        req: String,
+        id: String,
+        address: String,
+    },
+    /// An address off a contact (Mail's Undo of `add_address`); reply `saved`.
+    RemoveAddress {
+        #[serde(default)]
+        req: String,
+        id: String,
+        address: String,
+    },
     /// Addresses just sent to (Mail): ranks completion, nothing else kept.
     Used { addresses: Vec<String> },
-    /// Save a contact (`id`: an existing one, else a new one in `book`);
+    /// Save a contact (`id`: an existing one, else a new one in `book`, or
+    /// with no `book` in the default one: `default_book`, else the first
+    /// writable book of the first account);
     /// reply `saved`.
     Save {
         #[serde(default)]
@@ -165,6 +197,9 @@ pub enum ServerMsg {
         build: String,
         #[serde(default, skip_serializing_if = "String::is_empty")]
         exe: String,
+        /// `FEATURES`; absent from an older service.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        features: Vec<String>,
     },
     /// The state (never a contact), on connect and on change.
     State {
@@ -191,6 +226,10 @@ pub enum ServerMsg {
     Expanded {
         req: String,
         expanded: Option<Expanded>,
+    },
+    Found {
+        req: String,
+        items: Vec<Found>,
     },
     /// A write's answer: `id` the saved one; `error` a kind (`conflict`,
     /// `read_only`, `offline`, `not_found`, `bad_request`, …).

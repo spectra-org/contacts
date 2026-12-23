@@ -22,6 +22,7 @@ in
 {
   accounts = o.opt { type = (t.listOf d.Account); description = "Accounts the config declares (optional): shown \"managed by config\"."; rust = [ ]; };
   enable = o.opt { type = t.bool; description = "Use the contacts app (on where it is installed unless set)."; rust = false; };
+  default_book = o.opt { type = t.str; description = "Where a new contact goes when the one adding it names no book (Mail's\nAdd to contacts): a book by name, id, `<account>/<id>` or address,\nlike `hide_books`; empty or none writable: the first writable book\nof the first account."; rust = ""; };
   hide_books = o.opt { type = (t.listOf t.str); description = "Address books left out (not synced, not shown, not completed for\nMail), any account: by name (\"Work\"), id (the last part of its\naddress), `<account>/<id>` or address. An account's `books.<id>`\n`enable = true` brings one back."; rust = [ ]; };
   recently_contacted = o.opt { type = t.bool; description = "Nextcloud's \"Recently contacted\" address book (people you mailed,\nkept by Nextcloud): synced and shown when true."; rust = false; };
   refresh_min = o.opt { type = (t.ints.between 5 240); description = "Minutes between syncs (5-240)."; rust = 15; };

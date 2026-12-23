@@ -2,10 +2,12 @@
 //! is, sent to the account's server with the cards' ETags, kept in the
 //! store; then the index is rebuilt and clients told. `used` counts too.
 
+use spectra_contacts_core::config::{BookRef, Synced};
 use spectra_contacts_core::model::ContactInput;
 use spectra_rt::sync::oneshot;
 
 use super::Worker;
+use crate::domain::address;
 use crate::domain::groups::edit::{self, Write};
 use crate::sync::{SyncError, new_uid, send};
 
@@ -25,6 +27,14 @@ pub enum Op {
     },
     DeleteGroup(String),
     Used(Vec<String>),
+    AddAddress {
+        id: String,
+        address: String,
+    },
+    RemoveAddress {
+        id: String,
+        address: String,
+    },
 }
 
 /// The saved card's id, or an error kind.
@@ -68,6 +78,10 @@ impl Worker {
         };
         let (book, writes): (Option<String>, Result<Vec<Write>, &str>) = match &op {
             Op::Save { id, book, contact } => {
+                let book = match (id, book) {
+                    (None, None) => self.book_for_new(),
+                    _ => book.clone(),
+                };
                 let b = id.as_deref().and_then(book_of).or(book.clone());
                 (
                     b,
@@ -75,6 +89,14 @@ impl Worker {
                         .map(|w| vec![w]),
                 )
             }
+            Op::AddAddress { id, address } => (
+                book_of(id),
+                address::add(&ix, id, address).map(|w| w.into_iter().collect()),
+            ),
+            Op::RemoveAddress { id, address } => (
+                book_of(id),
+                address::remove(&ix, id, address).map(|w| w.into_iter().collect()),
+            ),
             Op::Delete(id) => (book_of(id), edit::delete_contact(&ix, id).map(|w| vec![w])),
             Op::SaveGroup {
                 id,
@@ -93,6 +115,13 @@ impl Worker {
             Op::Used(_) => unreachable!(),
         };
         let writes = writes.map_err(str::to_string)?;
+        if writes.is_empty() {
+            // Nothing to change (the address is there, or gone already).
+            return Ok(match &op {
+                Op::AddAddress { id, .. } | Op::RemoveAddress { id, .. } => Some(id.clone()),
+                _ => None,
+            });
+        }
         let book = book.ok_or("bad_request")?;
         let acct = book.split('/').next().unwrap_or_default().to_string();
         let a = self
@@ -121,5 +150,30 @@ impl Worker {
                 })
             }
         }
+    }
+}
+
+impl Worker {
+    /// A new contact with no book: `default_book`, else the first writable
+    /// book of the first account (C3).
+    fn book_for_new(&self) -> Option<String> {
+        let rows = self.db.books().unwrap_or_default();
+        let books: Vec<Synced> = rows
+            .iter()
+            .map(|b| Synced {
+                account: &b.account,
+                book: BookRef {
+                    id: &b.id,
+                    name: &b.name,
+                    url: &b.url,
+                },
+                writable: b.writable,
+            })
+            .collect();
+        let got = self.cfg.book_for_new(&books);
+        if got.is_none() {
+            eprintln!("contacts: no writable address book for a new contact");
+        }
+        got
     }
 }

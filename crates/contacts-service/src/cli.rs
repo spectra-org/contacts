@@ -17,8 +17,8 @@ spectra-contacts: Spectra's contacts (CardDAV) and its service
 
 usage: spectra-contacts <command>
   serve                    run the service (clients start it)
-  app [open|toggle|close|quit] [--qs <path>] [--shell-dir <dir>]
-                           the contacts window
+  app [open|toggle|close|quit] [--contact <id>] [--qs <path>] [--shell-dir <dir>]
+                           the contacts window (--contact: on that contact)
   login <url> [--name <n>] log in to a Nextcloud in the browser; stores an
                            app password in the keyring (default name
                            nextcloud) and adds the account to the app
@@ -41,9 +41,18 @@ the [contacts] table of Spectra's ~/.config/spectra/config.toml
 #[derive(Debug, PartialEq)]
 pub enum Cmd {
     Serve,
-    App(spectra_qsapp::Args),
-    Login { url: String, name: String },
-    Logout { name: String },
+    /// The window; `contact`: opened on that contact (Mail's Open in Contacts).
+    App {
+        args: spectra_qsapp::Args,
+        contact: Option<String>,
+    },
+    Login {
+        url: String,
+        name: String,
+    },
+    Logout {
+        name: String,
+    },
     List,
     Sync,
     Status,
@@ -64,7 +73,20 @@ pub fn parse(args: Vec<String>) -> anyhow::Result<Cmd> {
     let c = match cmd.as_str() {
         "-h" | "--help" | "help" => Cmd::Help,
         "serve" => Cmd::Serve,
-        "app" => Cmd::App(spectra_qsapp::Args::parse(it.by_ref())?),
+        "app" => {
+            let (mut rest, mut contact) = (Vec::new(), None);
+            while let Some(w) = it.next() {
+                if w == "--contact" {
+                    contact = Some(it.next().context("--contact needs a contact id")?);
+                } else {
+                    rest.push(w);
+                }
+            }
+            Cmd::App {
+                args: spectra_qsapp::Args::parse(rest)?,
+                contact,
+            }
+        }
         "login" => {
             let mut url = None;
             let mut name = "nextcloud".to_string();
@@ -122,7 +144,7 @@ pub async fn run(cmd: Cmd) -> anyhow::Result<()> {
             Ok(())
         }
         Cmd::Serve => bail!("serve runs in main"),
-        Cmd::App(args) => app::run(args),
+        Cmd::App { args, contact } => app::run(args, contact),
         Cmd::Login { url, name } => login::login(&url, &name).await,
         Cmd::Logout { name } => login::logout(&name).await,
         Cmd::List => control::list().await,
@@ -227,5 +249,21 @@ mod tests {
         assert!(p(&["expand"]).is_err());
         assert!(p(&["status", "x"]).is_err());
         assert!(p(&["dance"]).is_err());
+    }
+
+    #[test]
+    fn app_on_a_contact() {
+        let Cmd::App { args, contact } =
+            p(&["app", "--contact", "cloud/contacts/ana.vcf", "--qs", "/q"]).unwrap()
+        else {
+            panic!()
+        };
+        assert_eq!(contact.as_deref(), Some("cloud/contacts/ana.vcf"));
+        assert_eq!(args.qs.as_deref(), Some(std::path::Path::new("/q")));
+        assert!(p(&["app", "--contact"]).is_err());
+        assert!(matches!(
+            p(&["app"]).unwrap(),
+            Cmd::App { contact: None, .. }
+        ));
     }
 }

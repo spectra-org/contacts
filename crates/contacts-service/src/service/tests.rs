@@ -336,3 +336,122 @@ async fn takes_the_shared_nextcloud_account() {
     let (served, ()) = spectra_rt::future::zip(serve(o), check).await;
     served.unwrap();
 }
+
+/// C3 over the socket: the hello's features, `lookup`, a new contact in the
+/// default book, an address added and removed again (Mail's card and Undo).
+#[spectra_rt::test]
+async fn mail_s_contact_card() {
+    let t = tempfile::tempdir().unwrap();
+    let (sock, o, dav) = harness(
+        &t,
+        &format!(
+            "[[accounts]]\nname = \"cloud\"\nurl = \"{BASE}/remote.php/dav\"\nusername = \"me\"\n"
+        ),
+    );
+    let check = async {
+        let mut c = Client::connect(&sock).await;
+        let f = c
+            .until(|m| match m {
+                ServerMsg::Hello { features, .. } => Some(features),
+                _ => None,
+            })
+            .await;
+        assert!(f.iter().any(|f| f == "lookup") && f.iter().any(|f| f == "add_address"));
+        c.state(|i| i.accounts.first().is_some_and(|a| a.status == "ok"))
+            .await;
+        c.send(&ClientMsg::Lookup {
+            req: "l".into(),
+            addresses: vec!["MAYA@example.org".into(), "new@example.org".into()],
+        })
+        .await;
+        let found = c
+            .until(|m| match m {
+                ServerMsg::Found { req, items } if req == "l" => Some(items),
+                _ => None,
+            })
+            .await;
+        assert_eq!(found.len(), 1);
+        assert_eq!(
+            (found[0].address.as_str(), found[0].name.as_str()),
+            ("maya@example.org", "Maya Souza")
+        );
+        assert!(std::path::Path::new(&found[0].photo).is_file());
+
+        c.send(&ClientMsg::Save {
+            req: "n".into(),
+            id: None,
+            book: None,
+            contact: spectra_contacts_core::model::ContactInput {
+                given: "Elena".into(),
+                family: "Rossi".into(),
+                emails: vec![spectra_contacts_core::model::Labeled {
+                    value: "elena@verein.example".into(),
+                    ..Default::default()
+                }],
+                ..Default::default()
+            },
+        })
+        .await;
+        let (ok, id, error) = c
+            .until(|m| match m {
+                ServerMsg::Saved { req, ok, id, error } if req == "n" => Some((ok, id, error)),
+                _ => None,
+            })
+            .await;
+        assert!(ok, "{error:?}");
+        let id = id.unwrap();
+        assert!(id.starts_with("cloud/contacts/"), "the default book: {id}");
+
+        c.send(&ClientMsg::AddAddress {
+            req: "a".into(),
+            id: "cloud/contacts/ana.vcf".into(),
+            address: "ana@verein.example".into(),
+        })
+        .await;
+        let ok = c
+            .until(|m| match m {
+                ServerMsg::Saved { req, ok, .. } if req == "a" => Some(ok),
+                _ => None,
+            })
+            .await;
+        assert!(ok);
+        let ana = dav
+            .object("/remote.php/dav/addressbooks/users/me/contacts/ana.vcf")
+            .unwrap()
+            .1;
+        assert!(ana.contains("ana@verein.example"), "{ana}");
+        c.send(&ClientMsg::Lookup {
+            req: "l2".into(),
+            addresses: vec!["ana@verein.example".into(), "elena@verein.example".into()],
+        })
+        .await;
+        let found = c
+            .until(|m| match m {
+                ServerMsg::Found { req, items } if req == "l2" => Some(items),
+                _ => None,
+            })
+            .await;
+        assert_eq!(found.len(), 2, "both known now: {found:?}");
+
+        c.send(&ClientMsg::RemoveAddress {
+            req: "r".into(),
+            id: "cloud/contacts/ana.vcf".into(),
+            address: "ana@verein.example".into(),
+        })
+        .await;
+        c.until(|m| match m {
+            ServerMsg::Saved { req, ok: true, .. } if req == "r" => Some(()),
+            _ => None,
+        })
+        .await;
+        let ana = dav
+            .object("/remote.php/dav/addressbooks/users/me/contacts/ana.vcf")
+            .unwrap()
+            .1;
+        assert!(!ana.contains("ana@verein.example"), "{ana}");
+        c.send(&ClientMsg::Quit).await;
+        c.until(|m| matches!(m, ServerMsg::Bye).then_some(())).await;
+    };
+    let (served, ()) = spectra_rt::future::zip(serve(o), check).await;
+    served.unwrap();
+}

@@ -56,9 +56,57 @@ fn answers_are_tagged() {
         pid: 1,
         build: String::new(),
         exe: String::new(),
+        features: Vec::new(),
     });
     assert_eq!(
         b,
         "{\"type\":\"hello\",\"version\":1,\"pid\":1,\"build\":\"\"}\n"
     );
+}
+
+/// C3: what Mail's contact card asks, and the hello that announces it.
+#[test]
+fn lookups_and_features() {
+    let m: ClientMsg = serde_json::from_str(
+        r#"{"type":"lookup","req":"7","addresses":["Ana@Work.example","x@y.z"]}"#,
+    )
+    .unwrap();
+    assert!(
+        matches!(&m, ClientMsg::Lookup { req, addresses } if req == "7" && addresses.len() == 2)
+    );
+    let m: ClientMsg =
+        serde_json::from_str(r#"{"type":"add_address","id":"c","address":"a@b.c"}"#).unwrap();
+    assert!(matches!(m, ClientMsg::AddAddress { .. }));
+    let m: ClientMsg =
+        serde_json::from_str(r#"{"type":"remove_address","id":"c","address":"a@b.c"}"#).unwrap();
+    assert!(matches!(m, ClientMsg::RemoveAddress { .. }));
+    let s = line(&ServerMsg::Found {
+        req: "7".into(),
+        items: vec![Found {
+            address: "ana@work.example".into(),
+            id: "c".into(),
+            name: "Ana".into(),
+            ..Default::default()
+        }],
+    });
+    assert!(
+        s.starts_with(
+            r#"{"type":"found","req":"7","items":[{"address":"ana@work.example","id":"c","name":"Ana""#
+        ),
+        "{s}"
+    );
+    let h = line(&ServerMsg::Hello {
+        version: VERSION,
+        pid: 1,
+        build: String::new(),
+        exe: String::new(),
+        features: FEATURES.iter().map(|f| f.to_string()).collect(),
+    });
+    assert!(
+        h.contains(r#""features":["lookup","add_address","remove_address","default_book"]"#),
+        "{h}"
+    );
+    // An older Contacts' hello reads as one without features.
+    let old: ServerMsg = serde_json::from_str(r#"{"type":"hello","version":1,"pid":2}"#).unwrap();
+    assert!(matches!(old, ServerMsg::Hello { features, .. } if features.is_empty()));
 }

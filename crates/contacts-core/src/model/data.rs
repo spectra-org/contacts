@@ -139,3 +139,21 @@ pub struct Expanded {
     pub addresses: Vec<Address>,
     pub skipped: Vec<Skipped>,
 }
+
+/// A `lookup` answer: an address that belongs to a contact (C3).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Found {
+    /// As asked, lower case.
+    pub address: String,
+    pub id: String,
+    pub name: String,
+    /// The organisation; empty: none.
+    pub company: String,
+    /// The photo's thumbnail (a local file); empty: none.
+    pub photo: String,
+    /// `<account>/<book>`.
+    pub book: String,
+    /// Whether its book can be written (an address can be added).
+    pub writable: bool,
+}

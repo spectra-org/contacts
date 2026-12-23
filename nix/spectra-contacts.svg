@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <!-- Spectra Contacts: a person on a rounded tile, Catppuccin Macchiato. -->
-  <rect x="8" y="8" width="112" height="112" rx="28" fill="#24273a"/>
-  <rect x="8" y="8" width="112" height="112" rx="28" fill="none" stroke="#494d64" stroke-width="2"/>
-  <g transform="translate(64 64) scale(0.64) translate(-64 -64)">
-    <circle cx="64" cy="40" r="26" fill="#c6a0f6"/>
-    <path d="M14 110 Q14 76 50 76 H78 Q114 76 114 110 Q114 116 108 116 H20 Q14 116 14 110 Z" fill="#8aadf4"/>
-  </g>
-</svg>

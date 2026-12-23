@@ -49,7 +49,7 @@ stdenvNoCC.mkDerivation {
         ${spectra-qml-kit.linkIn} shell
         cp -rL shell $out/share/spectra-contacts/shell
         chmod -R u+w $out/share/spectra-contacts/shell
-        install -Dm644 nix/spectra-contacts.svg $out/share/icons/hicolor/scalable/apps/spectra-contacts.svg
+        ${spectra-qml-kit.installIcon} nix/icon-template.svg spectra-contacts $out
         wrapProgram $out/bin/spectra-contacts \
           --set-default SPECTRA_QS ${quickshell}/bin/qs \
           --set-default SPECTRA_CONTACTS $out/bin/spectra-contacts \

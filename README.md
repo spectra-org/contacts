@@ -21,7 +21,13 @@ inputs.spectra-contacts.url = "github:spectra-org/contacts";
 # home-manager
 imports = [ inputs.spectra-contacts.homeManagerModules.default ];
 programs.spectra.contacts.enable = true;
+
+# or NixOS, without home-manager
+imports = [ inputs.spectra-contacts.nixosModules.default ];
+programs.spectra.contacts.enable = true;
 ```
+
+[Spectra Mail](https://github.com/spectra-org/mail) brings Contacts along: with Mail's module you need none of this.
 
 ## Usage
 

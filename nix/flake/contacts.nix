@@ -1,9 +1,13 @@
 {
-    # The contacts app: service, CLI, app window; its home-manager module.
+    # The contacts app: service, CLI, app window; its home-manager and NixOS modules.
     # The docs site's page of this app (spectra-org.github.io, 147).
     flake.lib.docs.fragments.contacts = ../../docs;
     flake.homeManagerModules = rec {
         default = {imports = [../home];};
+        spectra-contacts = default;
+    };
+    flake.nixosModules = rec {
+        default = {imports = [../nixos];};
         spectra-contacts = default;
     };
     perSystem = {

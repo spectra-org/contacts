@@ -18,8 +18,8 @@ stdenvNoCC.mkDerivation {
     src = lib.fileset.toSource {
         root = ./..;
         fileset = lib.fileset.unions [
-            # Without the home-manager module: no build reads it.
-            (lib.fileset.difference ./.. ./home)
+            # Without the modules: no build reads them.
+            (lib.fileset.difference ./.. (lib.fileset.unions [./home ./nixos]))
         ];
     };
 

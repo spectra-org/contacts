@@ -14,20 +14,29 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["ContactsWindow", "ContactsGroup", "ContactsEdit", "ContactsSharing", "ContactsEmpty", "ContactsAccounts", "ContactsAccountAdd"]
+    readonly property var all: ["ContactsWindow", "ContactsOneSource", "ContactsGroup", "ContactsEdit", "ContactsSharing", "ContactsEmpty", "ContactsAccounts", "ContactsAccountAdd"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
     }
     property int index: -1
 
+    // The fake photos (drawn, tools/gallery/photos) as the service's thumbnail paths.
+    function photo(id: string): string {
+        const n = id.split("/").pop().replace(".vcf", "");
+        return ["ana", "maya", "tomas"].includes(n) ? Qt.resolvedUrl("photos/" + n + ".svg").toString().replace("file://", "") : "";
+    }
     function data(info: var, rows: var): var {
         return {
             info: info,
-            rows: rows,
+            rows: rows.map(r => Object.assign({}, r, {
+                    photo: photo(r.id)
+                })),
             groups: Fake.groups,
             contacts: {
-                "cloud/contacts/maya.vcf": Fake.maya
+                "cloud/contacts/maya.vcf": Object.assign({}, Fake.maya, {
+                    photo: photo(Fake.maya.id)
+                })
             }
         };
     }
@@ -42,6 +51,12 @@ ShellRoot {
         switch (name) {
         case "ContactsWindow":
             Contacts.selected = "cloud/contacts/maya.vcf";
+            break;
+        case "ContactsOneSource":
+            Contacts.selected = "cloud/contacts/maya.vcf";
+            d = data(Fake.info({
+                accounts: Fake.info().accounts.slice(0, 1)
+            }), Fake.rows);
             break;
         case "ContactsGroup":
             Contacts.filter = "group:cat:cloud/contacts:Family";

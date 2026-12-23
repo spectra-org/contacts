@@ -7,7 +7,8 @@ import "../blocks"
 import ".."
 
 // CW1's sidebar: New contact, All contacts, the address books per
-// account, the groups (any of the three forms), Accounts at the foot.
+// account (none with one shown book: a one-source look, C2), the groups
+// (any of the three forms), Accounts at the foot.
 //   host: the view (newContact, page)
 Rectangle {
     id: side
@@ -115,7 +116,7 @@ Rectangle {
                 count: String(Contacts.info.contacts ?? 0)
             }
             Repeater {
-                model: Contacts.info.accounts ?? []
+                model: Contacts.oneSource ? [] : Contacts.info.accounts ?? []
                 delegate: Column {
                     id: acc
                     required property var modelData
@@ -125,7 +126,7 @@ Rectangle {
                         text: acc.modelData.name
                     }
                     Repeater {
-                        model: acc.modelData.books ?? []
+                        model: (acc.modelData.books ?? []).filter(b => b.enabled !== false)
                         delegate: Row_ {
                             required property var modelData
                             dot: Theme.blue

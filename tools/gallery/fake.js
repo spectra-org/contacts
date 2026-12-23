@@ -115,6 +115,22 @@ function info(extra) {
                         groups: 3,
                         writable: true,
                         enabled: true
+                    },
+                    {
+                        key: "me/z-app-generated--contactsinteraction--recent",
+                        account: "me",
+                        id: "z-app-generated--contactsinteraction--recent",
+                        name: "Recently contacted",
+                        writable: false,
+                        enabled: false
+                    },
+                    {
+                        key: "me/z-server-generated--system",
+                        account: "me",
+                        id: "z-server-generated--system",
+                        name: "Accounts",
+                        writable: false,
+                        enabled: false
                     }
                 ]
             },

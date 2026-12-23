@@ -3,7 +3,7 @@
 # data only (no service, no CardDAV server), to compare with the
 # mockups (docs/designs/mockups: ContactsWindow CW1, ContactsAccounts CA1).
 #   tools/gallery/render.sh <outdir> [filled|outlined|flat|all] [Page,Page]
-# Pages: Contacts{Window,Group,Edit,Sharing,Empty,Accounts,AccountAdd}.
+# Pages: Contacts{Window,OneSource,Group,Edit,Sharing,Empty,Accounts,AccountAdd}.
 # Isolated as the shell's gallery: a private
 # Xvfb (-nolisten unix, tools/lib/xvfb.sh), temporary XDG dirs, no D-Bus, no
 # service (SPECTRA_SOCKET points nowhere). GALLERY_SCALE=2 renders at that

@@ -8,7 +8,8 @@ import ".."
 
 // CW1's list: the shown book's or group's people (all by default), a
 // search over names, addresses, numbers and companies, letter headings.
-// While sharing: initials only, no second line.
+// A row: photo or initials, the name, one quiet line (the preferred
+// address, else the phone; C2 CL1a). While sharing: initials only.
 Item {
     id: root
 
@@ -83,6 +84,7 @@ Item {
                     x: Look.space.md
                     anchors.verticalCenter: parent.verticalCenter
                     name: row.modelData.name
+                    photo: row.modelData.photo ?? ""
                 }
                 Column {
                     x: Look.space.md + Look.control.sm + Look.space.md
@@ -97,11 +99,11 @@ Item {
                     }
                     Label {
                         width: parent.width
-                        visible: !Contacts.hidden
+                        visible: !Contacts.hidden && text !== ""
                         role: "bodySmall"
-                        color: row.modelData.email === "" ? Theme.yellow : row.fgVariant
+                        color: row.fgVariant
                         elide: Text.ElideRight
-                        text: row.modelData.email !== "" ? row.modelData.email : "no email" + (row.modelData.phone !== "" ? " · " + row.modelData.phone : "")
+                        text: row.modelData.email || row.modelData.phone || ""
                     }
                 }
             }

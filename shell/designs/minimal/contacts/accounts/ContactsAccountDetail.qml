@@ -29,7 +29,8 @@ Item {
     readonly property bool managed: e.source === "config"
     readonly property bool signIn: ContactsAccounts.needsSignIn(e)
     readonly property bool syncing: e.status === "syncing"
-    readonly property var books: (e.books ?? []).map(b => b.name + " (" + b.contacts + ")")
+    readonly property var books: (e.books ?? []).filter(b => b.enabled !== false).map(b => b.name + " (" + b.contacts + ")")
+    readonly property var hiddenBooks: (e.books ?? []).filter(b => b.enabled === false).map(b => b.name)
     readonly property bool sharedGone: usesShared && ContactsAccounts.sharedOf(e) === null
 
     signal signInAgain
@@ -72,7 +73,7 @@ Item {
         AccountFacts {
             width: parent.width
             keyWidth: 96
-            facts: [["Server", root.e.url || (root.sharedGone ? "none: the shared account is gone" : "hidden while sharing"), root.managed], ["Sign-in", ContactsAccounts.authText(root.e), root.managed && root.e.auth === "file"], ["Address books", root.books.length > 0 ? root.books.join(", ") : "none yet"], ["From", !root.managed ? (root.e.adopted ? "Kept in the app (moved from the config)" : "Added in the app") : "Managed by " + (root.e.managed_by || "the config") + " (server and user: change them there)", root.managed]]
+            facts: [["Server", root.e.url || (root.sharedGone ? "none: the shared account is gone" : "hidden while sharing"), root.managed], ["Sign-in", ContactsAccounts.authText(root.e), root.managed && root.e.auth === "file"], ["Address books", (root.books.length > 0 ? root.books.join(", ") : "none yet") + (root.hiddenBooks.length > 0 ? " · hidden by the config: " + root.hiddenBooks.join(", ") : "")], ["From", !root.managed ? (root.e.adopted ? "Kept in the app (moved from the config)" : "Added in the app") : "Managed by " + (root.e.managed_by || "the config") + " (server and user: change them there)", root.managed]]
         }
 
         // One using the shared account: what Remove does, and its buttons.

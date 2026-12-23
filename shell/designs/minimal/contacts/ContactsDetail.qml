@@ -36,6 +36,7 @@ Item {
                 height: 72
                 ContactsAvatar {
                     name: root.c.name ?? ""
+                    photo: root.c.photo ?? ""
                     size: 72
                 }
                 Column {
@@ -121,6 +122,7 @@ Item {
                     value: (root.c.groups ?? []).map(g => Contacts.groups.find(x => x.id === g)?.name ?? "").filter(n => n).join(", ")
                 }
                 ContactsFact {
+                    visible: !Contacts.oneSource || !root.c.writable
                     key: "Address book"
                     value: Contacts.books.find(b => b.key === root.c.book)?.name ?? root.c.book ?? ""
                     note: root.c.writable ? "" : "read-only"

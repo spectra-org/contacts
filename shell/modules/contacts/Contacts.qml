@@ -30,7 +30,10 @@ Singleton {
     property var contact: null
 
     readonly property var group: filter.startsWith("group:") ? (groups.find(g => g.id === filter.slice(6)) ?? null) : null
-    readonly property var books: (info.accounts ?? []).reduce((all, a) => all.concat(a.books ?? []), [])
+    // The shown address books (hidden ones, `enabled: false`, are only
+    // named on the accounts page); one: the window looks like a one-source app.
+    readonly property var books: (info.accounts ?? []).reduce((all, a) => all.concat((a.books ?? []).filter(b => b.enabled !== false)), [])
+    readonly property bool oneSource: books.length <= 1
 
     Timer {
         interval: 60000

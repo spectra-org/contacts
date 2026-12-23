@@ -37,6 +37,36 @@ pub enum Sharing {
     Shown,
 }
 
+/// The window's title bar and buttons.
+#[derive(
+    Deserialize, Serialize, schemars::JsonSchema, Debug, Clone, Copy, PartialEq, Eq, Default,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum Decorations {
+    /// The window's own minimize, maximize and close in its header on a
+    /// floating desktop (KDE, GNOME) and nothing on a tiling one
+    /// (Hyprland, sway, niri, river).
+    #[default]
+    Auto,
+    /// Always the window's own buttons (no desktop title bar).
+    App,
+    /// The desktop's title bar.
+    System,
+    /// Neither (the header still moves the window, the edges resize).
+    None,
+}
+
+impl Decorations {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::App => "app",
+            Self::System => "system",
+            Self::None => "none",
+        }
+    }
+}
+
 /// One address book of an account, by its id (the last part of its path).
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq, schemars::JsonSchema)]
 #[serde(default, deny_unknown_fields)]
@@ -108,6 +138,9 @@ pub struct Config {
     pub default_book: String,
     /// What the window shows while a screen is shared.
     pub sharing: Sharing,
+    /// The window's title bar and buttons (`auto`: its own buttons on a
+    /// floating desktop, none on a tiling one).
+    pub decorations: Decorations,
     /// Accounts the config declares (optional): shown "managed by config".
     pub accounts: Vec<Account>,
 }
@@ -123,6 +156,7 @@ impl Default for Config {
             hide_books: Vec::new(),
             default_book: String::new(),
             sharing: Sharing::Initials,
+            decorations: Decorations::Auto,
             accounts: Vec::new(),
         }
     }

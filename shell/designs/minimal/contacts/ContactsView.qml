@@ -19,6 +19,8 @@ FocusScope {
     property bool editing: false
     property string editId: ""
     readonly property alias accountsPage: accounts.item
+    // The strip above the detail for the window's own buttons (none without them).
+    readonly property real barHeight: controls.shown ? Look.control.md + 2 * Look.space.sm : 0
 
     Component.onCompleted: Contacts.probeAt("view")
 
@@ -56,6 +58,12 @@ FocusScope {
         color: Theme.surface
     }
 
+    // The empty strip moves the window when the desktop draws no title bar.
+    WindowDragArea {
+        width: root.width
+        height: Look.control.md + 2 * Look.space.sm
+    }
+
     ContactsSidebar {
         id: side
         host: root
@@ -83,6 +91,7 @@ FocusScope {
         }
         Loader {
             anchors.fill: parent
+            anchors.topMargin: root.barHeight
             sourceComponent: root.editing ? editor : Contacts.contact ? person : Contacts.group ? groupView : empty
         }
     }
@@ -91,9 +100,22 @@ FocusScope {
         id: accounts
         active: root.page === "accounts"
         x: side.width
+        y: root.barHeight
         width: root.width - side.width
-        height: parent.height
+        height: parent.height - root.barHeight
         sourceComponent: ContactsAccountsPage {}
+    }
+
+    // The window's own minimize, maximize and close.
+    Item {
+        x: root.width - Look.space.md - controls.width
+        y: Look.space.sm
+        width: controls.width
+        height: Look.control.md
+        WindowControls {
+            id: controls
+            anchors.verticalCenter: parent.verticalCenter
+        }
     }
 
     Component {

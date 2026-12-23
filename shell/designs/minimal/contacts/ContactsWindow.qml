@@ -11,6 +11,7 @@ AppWindow {
     title: "Spectra Contacts"
     mode: ContactsApp.windowMode
     memory: Paths.stateDir + "/contacts/window.json"
+    decorations: ContactsApp.decorations
     escCloses: false
     preferred: Qt.size(Math.min(1200, (screen?.width ?? 1200) * 0.8), Math.min(760, (screen?.height ?? 760) * 0.8))
     minimum: Qt.size(720, 480)

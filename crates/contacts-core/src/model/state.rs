@@ -52,6 +52,8 @@ pub struct ContactsInfo {
     pub sharing: bool,
     /// `none`, or `initials` while sharing: the window shows initials only.
     pub private: String,
+    /// `[contacts] decorations`: auto | app | system | none.
+    pub decorations: String,
     pub accounts: Vec<ContactsAccountInfo>,
     /// Every contact and group, all accounts (counts only).
     pub contacts: u32,

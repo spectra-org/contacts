@@ -121,3 +121,14 @@ fn a_new_contact_goes_to_the_default_book() {
     let c2 = parse_contacts_toml("default_book = \"Family\"\n").unwrap();
     assert_eq!(c2.default_book, "Family");
 }
+
+#[test]
+fn the_window_decorations_default_to_auto() {
+    assert_eq!(
+        parse_contacts_toml("").unwrap().decorations,
+        Decorations::Auto
+    );
+    let c = parse_contacts_toml("decorations = \"system\"\n").unwrap();
+    assert_eq!(c.decorations, Decorations::System);
+    assert!(parse_contacts_toml("decorations = \"both\"\n").is_err());
+}

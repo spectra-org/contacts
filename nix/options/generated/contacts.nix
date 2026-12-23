@@ -17,11 +17,13 @@ let
     enable = o.opt { type = t.bool; description = "Sync and show it."; rust = true; };
   }; };
   d.Kind = t.enum [ "carddav" ];
+  d.Decorations = t.enum [ "auto" "app" "system" "none" ];
   d.Sharing = t.enum [ "initials" "shown" ];
 in
 {
   accounts = o.opt { type = (t.listOf d.Account); description = "Accounts the config declares (optional): shown \"managed by config\"."; rust = [ ]; };
   enable = o.opt { type = t.bool; description = "Use the contacts app (on where it is installed unless set)."; rust = false; };
+  decorations = o.opt { type = d.Decorations; description = "The window's title bar and buttons (`auto`: its own buttons on a\nfloating desktop, none on a tiling one)."; rust = "auto"; };
   default_book = o.opt { type = t.str; description = "Where a new contact goes when the one adding it names no book (Mail's\nAdd to contacts): a book by name, id, `<account>/<id>` or address,\nlike `hide_books`; empty or none writable: the first writable book\nof the first account."; rust = ""; };
   hide_books = o.opt { type = (t.listOf t.str); description = "Address books left out (not synced, not shown, not completed for\nMail), any account: by name (\"Work\"), id (the last part of its\naddress), `<account>/<id>` or address. An account's `books.<id>`\n`enable = true` brings one back."; rust = [ ]; };
   recently_contacted = o.opt { type = t.bool; description = "Nextcloud's \"Recently contacted\" address book (people you mailed,\nkept by Nextcloud): synced and shown when true."; rust = false; };

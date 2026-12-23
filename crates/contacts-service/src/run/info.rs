@@ -54,6 +54,7 @@ impl Worker {
                 "none"
             }
             .into(),
+            decorations: self.cfg.decorations.as_str().into(),
             accounts,
             contacts: ix.people().count() as u32,
             groups: groups.len() as u32,

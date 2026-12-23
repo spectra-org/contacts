@@ -14,7 +14,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["ContactsWindow", "ContactsOneSource", "ContactsGroup", "ContactsEdit", "ContactsSharing", "ContactsEmpty", "ContactsAccounts", "ContactsAccountAdd"]
+    readonly property var all: ["ContactsWindow", "ContactsOneSource", "ContactsGroup", "ContactsEdit", "ContactsSharing", "ContactsEmpty", "ContactsAccounts", "ContactsAccountAdd", "ContactsWindowControls", "ContactsEditControls", "ContactsAccountsControls"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -41,7 +41,13 @@ ShellRoot {
         };
     }
 
-    function setUp(name: string): void {
+    // A page named ...Controls is the base page in a window without the
+    // desktop's title bar (179 WC1): its own buttons.
+    function setUp(page: string): void {
+        const own = page.endsWith("Controls");
+        const name = own ? page.slice(0, -8) : page;
+        host.ownControls = own;
+        host.frameless = own;
         const v = view.item;
         v.page = "";
         v.editing = false;
@@ -121,6 +127,9 @@ ShellRoot {
     }
 
     FloatingWindow {
+        id: host
+        property bool ownControls: false
+        property bool frameless: false
         implicitWidth: 1300
         implicitHeight: 860
         color: Theme.surface

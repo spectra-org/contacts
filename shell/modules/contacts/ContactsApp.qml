@@ -14,6 +14,8 @@ AppWindowState {
     name: "contacts"
     shortcut: "contacts"
     description: "Toggle the contacts window"
+    // The service's state carries `decorations` (the config's).
+    conf: Contacts.info ?? ({})
 
     IpcHandler {
         target: root.ipcTarget

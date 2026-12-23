@@ -68,16 +68,20 @@ Item {
             Row {
                 id: warn
                 x: Look.space.md
+                width: parent.width - 2 * Look.space.md
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Look.space.sm
                 Icon {
+                    id: warnIcon
                     name: "warning"
                     color: Theme.yellow
                 }
                 Label {
+                    width: warn.width - warnIcon.width - warn.spacing
                     role: "label"
                     color: Theme.yellow
-                    text: root.noMail.length === 1 ? "1 member has no email address: " + root.noMail[0].name + " is left out when you write to the group." : root.noMail.length + " members have no email address: " + root.noMail.map(r => r.name).join(", ") + " are left out when you write to the group."
+                    wrapMode: Text.Wrap
+                    text: root.noMail.length === 1 ? root.noMail[0].name + " has no email address and is left out when you write to the group." : root.noMail.length + " members have no email address and are left out when you write to the group: " + root.noMail.map(r => r.name).join(", ")
                 }
             }
         }

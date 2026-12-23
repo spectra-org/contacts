@@ -44,6 +44,7 @@ Scope {
         wasOpen = open;
         made = open;
         lastOn = ContactsApp.openOn;
+        Contacts.probeAt("qml");
         ContactsLink.autoStart = true;
         ContactsApp.link.claim();
     }

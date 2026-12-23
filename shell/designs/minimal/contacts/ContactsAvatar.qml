@@ -47,6 +47,8 @@ Rectangle {
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: true
+            onStatusChanged: if (status === Image.Ready)
+                Contacts.probeAt("photo")
         }
     }
     Icon {

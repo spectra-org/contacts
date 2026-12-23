@@ -54,6 +54,13 @@ Item {
         height: parent.height - y
         clip: true
         model: Contacts.rows
+        // A probe: the first frame with rows in it.
+        Connections {
+            target: Contacts.probe && list.count > 0 ? list.Window.window : null
+            function onFrameSwapped() {
+                Contacts.probeAt("drawn");
+            }
+        }
         delegate: Column {
             id: cell
             required property var modelData

@@ -42,6 +42,17 @@ Singleton {
         onTriggered: root.now = new Date()
     }
 
+    // A probe (SPECTRA_CONTACTS_PROBE=1): when each step to the first rows
+    // happened (times only, nothing of a contact).
+    readonly property bool probe: Quickshell.env("SPECTRA_CONTACTS_PROBE") === "1"
+    property var probed: ({})
+    function probeAt(stage: string): void {
+        if (!probe || probed[stage])
+            return;
+        probed[stage] = true;
+        console.log("CONTACTS PROBE at " + stage + " " + Date.now());
+    }
+
     property int seq: 0
     property var pending: ({})
 
@@ -70,7 +81,11 @@ Singleton {
             book: f.startsWith("book:") ? f.slice(5) : null,
             group: f.startsWith("group:") ? f.slice(6) : null,
             query: query
-        }, m => root.rows = m.contacts ?? []);
+        }, m => {
+            root.rows = m.contacts ?? [];
+            if (root.rows.length > 0)
+                root.probeAt("listed");
+        });
         request("groups", {}, m => root.groups = m.groups ?? []);
         open(selected);
     }
@@ -138,6 +153,7 @@ Singleton {
     Connections {
         target: ContactsLink
         function onHello() {
+            root.probeAt("hello");
             root.refresh();
         }
         function onChanged() {

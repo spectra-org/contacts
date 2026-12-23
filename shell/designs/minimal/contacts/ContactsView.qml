@@ -20,6 +20,8 @@ FocusScope {
     property string editId: ""
     readonly property alias accountsPage: accounts.item
 
+    Component.onCompleted: Contacts.probeAt("view")
+
     function newContact(): void {
         page = "";
         editId = "";

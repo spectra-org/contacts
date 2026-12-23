@@ -5,6 +5,7 @@ Decisions that concern Contacts only, numbered C1, C2, …; the project's shared
 | # | Decision | Status |
 | --- | --- | --- |
 | C1 | [The app: CardDAV address books and groups (Nextcloud's CATEGORIES, vCard 4 and Apple group cards), SQLite, the kit's accounts with the shared Nextcloud account, a socket for Mail's completion and group expansion](C1-contacts-app.md) | accepted: CW1, CG3, CA1; groups to Bcc by default (Mail's `[compose] group_bcc`), preferred addresses, the shared Nextcloud account taken by itself |
+| C2 | [The list row (CL1a: a quiet second line, no "no email" mark), photos from the cards (inline and on the account's own server, thumbnails), hiding address books by the config (`hide_books`; Nextcloud's system "Accounts" book off by default), the one-source look](C2-list-photos-hidden-books.md) | proposed: built as recommended (CL1a, CS1a), picks open |
 
 ## Questions for you
-None open; C1's **Open** lists the later ones.
+C2: CL1a, CL1b or CL1c; CS1a or CS1b; the system address book hidden by default? C1's **Open** lists the later ones.

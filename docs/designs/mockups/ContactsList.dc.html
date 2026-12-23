@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Contacts list and sources: CL1a/b/c the list row with photos, CS1a/b hiding address books</title>
+<title>Contacts window: CW1 three panes (recommended), CW2 filter chips, CW3 one column</title>
+<!-- Static HTML: open it in any browser. Contacts decision C2.
+     Real scale; sizes from the kit's Look.qml only: control sm 32 / md 40 / lg 48, radiusSmall 12, radiusNormal 17,
+     space xs 4 / sm 8 / md 12 / lg 16 / xl 24 / xxl 32, type caption 11 / label 12 / body 13 / title 15 / headline 17 / headlineLarge 24.
+     Catppuccin Macchiato. Every name, address and number is made up. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&amp;family=Rubik:wght@300;400;500&amp;display=block">
+<style>
+:root{--crust:#181926;--mantle:#1e2030;--cont:#1e2030;--surf:#24273a;--hi:#363a4f;--hi2:#494d64;--tx:#cad3f5;--tx2:#a5adcb;--tx3:#6e738d;
+  --pri:#8aadf4;--pric:#363f5c;--yel:#eed49f;--red:#ed8796;--grn:#a6da95;--pch:#f5a97f;--mve:#c6a0f6;--tea:#8bd5ca;--sky:#91d7e3;--hov:rgba(202,211,245,.06)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--crust);font-family:Rubik,sans-serif;color:var(--tx);font-size:13px}
+.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;font-feature-settings:'liga';display:inline-block;vertical-align:middle}
+code{font:400 12px ui-monospace,monospace;color:var(--tx);background:var(--hi);border-radius:6px;padding:1px 6px}
+.board{padding:48px 60px 72px;display:flex;flex-direction:column;gap:40px}
+.intro h1{margin:0 0 8px;font-size:28px;font-weight:500}
+.intro p{margin:0 0 6px;font-size:15px;line-height:1.55;color:var(--tx2);max-width:1300px}
+.intro b{font-weight:500;color:var(--tx)}
+.decide{border:2px solid var(--yel);border-radius:17px;padding:16px 22px;background:var(--cont);display:flex;flex-direction:column;gap:6px;max-width:1300px}
+.decide>b{font:500 17px Rubik;color:var(--yel)}
+.decide>span{font:400 15px/1.55 Rubik;color:var(--tx)}
+.var{display:flex;flex-direction:column;gap:12px}
+.vt{display:flex;align-items:baseline;gap:12px}
+.vt .tag{font:500 15px Rubik;color:var(--crust);background:var(--pri);border-radius:8px;padding:3px 10px}
+.vt .tag.rec{background:var(--grn)}
+.vt h2{margin:0;font:500 20px Rubik}
+.vt .recl{font:500 13px Rubik;color:var(--grn)}
+.note{font:400 14px/1.55 Rubik;color:var(--tx2);max-width:1300px}
+.note b{color:var(--tx);font-weight:500}
+.row{display:flex;gap:32px;align-items:flex-start}
+.cap{font:500 13px Rubik;color:var(--tx3);margin-bottom:8px}
+.win{background:var(--surf);border-radius:17px;outline:1px solid var(--hi);overflow:hidden;display:flex;position:relative}
+.pane{display:flex;flex-direction:column;min-width:0;position:relative}
+.side{background:var(--mantle);display:flex;flex-direction:column;padding:16px 12px;gap:2px;flex:none}
+.btnc{display:flex;align-items:center;gap:8px;height:40px;border-radius:12px;background:var(--pric);color:var(--pri);font:500 13px Rubik;padding:0 16px;margin-bottom:12px}
+.kbd{margin-left:auto;font:400 11px Rubik;color:var(--tx3);border:1px solid var(--hi2);border-radius:6px;padding:1px 6px}
+.si{display:flex;align-items:center;gap:12px;height:32px;padding:0 10px;border-radius:12px;color:var(--tx2);font:400 13px Rubik;white-space:nowrap}
+.si.on{background:var(--pric);color:var(--tx)}
+.si .n{margin-left:auto;font:500 12px Rubik;color:var(--tx3)}
+.grp{font:500 11px Rubik;color:var(--tx3);padding:14px 10px 6px;letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.chip{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:10px;font:500 11px Rubik;flex:none;white-space:nowrap}
+.search{display:flex;align-items:center;gap:8px;height:40px;margin:0 16px 8px;padding:0 12px;border-radius:12px;background:var(--hi);color:var(--tx3);font:400 13px Rubik}
+.lh{display:flex;align-items:center;gap:8px;padding:16px 16px 8px}
+.lh h3{margin:0;font:500 17px Rubik}
+.lh .sub{font:400 12px Rubik;color:var(--tx3)}
+.letter{font:500 11px Rubik;color:var(--tx3);padding:10px 20px 4px;letter-spacing:.04em}
+.cr{display:flex;align-items:center;gap:12px;height:48px;padding:0 12px;margin:0 8px;border-radius:12px}
+.cr.sel{background:var(--pric)}
+.cr .c{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.cr .nm{font:400 13px Rubik;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr .em{font:400 12px Rubik;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:12px;flex:none}
+.btn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:12px;font:500 13px Rubik;background:var(--hi);color:var(--tx);white-space:nowrap}
+.btn.pri{background:var(--pri);color:var(--crust)}
+.btn.ton{background:var(--pric);color:var(--pri)}
+.fld{display:flex;flex-direction:column;gap:4px}
+.fld label{font:500 11px Rubik;color:var(--tx3);letter-spacing:.04em;text-transform:uppercase}
+.fld .in{height:40px;border-radius:12px;background:var(--hi);display:flex;align-items:center;padding:0 12px;gap:8px;font:400 13px Rubik;color:var(--tx)}
+.fld .in.f{outline:2px solid var(--pri)}
+.fact{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 4px;border-bottom:1px solid var(--hi)}
+.fact .k{width:96px;flex:none;font:400 12px Rubik;color:var(--tx3)}
+.fact .v{flex:1;font:400 13px Rubik;color:var(--tx)}
+.tip{font:400 12px Rubik;color:var(--tx3)}
+.warn{display:flex;align-items:center;gap:8px;border-radius:12px;padding:8px 12px;background:color-mix(in srgb,var(--yel) 12%,transparent);color:var(--yel);font:400 12px Rubik}
+.pop{position:absolute;background:var(--mantle);border-radius:17px;outline:1px solid var(--hi2);box-shadow:0 12px 32px rgba(0,0,0,.45);padding:8px;display:flex;flex-direction:column;gap:2px;z-index:5}
+.mi{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:12px;color:var(--tx);font:400 13px Rubik;white-space:nowrap}
+.mi.on{background:var(--pric)}
+.mi .r{margin-left:auto;font:400 12px Rubik;color:var(--tx3)}
+.pchip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 4px 0 4px;border-radius:14px;background:var(--hi);font:400 13px Rubik;color:var(--tx);white-space:nowrap}
+.gchip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 8px;border-radius:14px;background:color-mix(in srgb,var(--mve) 20%,transparent);color:var(--tx);font:500 13px Rubik;white-space:nowrap}
+.ph{border-radius:50%;flex:none;display:inline-block;background:radial-gradient(circle at 50% 38%,#f0c6c6 0 22%,transparent 23%),radial-gradient(ellipse at 50% 100%,#c6a0f6 0 45%,transparent 46%),linear-gradient(160deg,#5b6078,#363a4f)}
+.ph.b{background:radial-gradient(circle at 50% 38%,#eed49f 0 22%,transparent 23%),radial-gradient(ellipse at 50% 100%,#8aadf4 0 45%,transparent 46%),linear-gradient(160deg,#494d64,#24273a)}
+.ph.p3{background:radial-gradient(circle at 50% 38%,#f4dbd6 0 22%,transparent 23%),radial-gradient(ellipse at 50% 100%,#a6da95 0 45%,transparent 46%),linear-gradient(160deg,#6e738d,#363a4f)}
+pre.cfg{margin:0;font:400 12px/1.6 ui-monospace,monospace;color:var(--tx);background:var(--mantle);border-radius:12px;padding:12px 16px;outline:1px solid var(--hi)}
+</style>
+</head><body><div class="board" id="board"></div><script>
+// Every name, address and number is made up; photos are drawn placeholders.
+// Shared pieces of the Contacts boards. Every name, address and number is made up.
+const ic=(n,s=20,c="var(--tx2)",f=0)=>`<span class="ms" style="font-size:${s}px;color:${c};font-variation-settings:'FILL' ${f},'wght' 400,'GRAD' 0,'opsz' ${s<20?20:24}">${n}</span>`;
+const PRI="var(--pri)",T2="var(--tx2)",T3="var(--tx3)",TX="var(--tx)",CR="var(--crust)",YEL="var(--yel)",GRN="var(--grn)",RED="var(--red)",MVE="var(--mve)";
+const ini=n=>n.split(" ").map(x=>x[0]).slice(0,2).join("");
+const avc=["var(--pri)","var(--grn)","var(--yel)","var(--sky)","var(--red)","var(--tea)","var(--mve)","var(--pch)"];
+const avcol=n=>avc[[...n].reduce((s,c)=>s+c.charCodeAt(0),0)%avc.length];
+const av=(n,s=32)=>`<span style="width:${s}px;height:${s}px;background:${avcol(n)};border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:500 ${s>40?Math.round(s/2.6):s>28?13:11}px Rubik;color:var(--crust);flex:none">${ini(n)}</span>`;
+const gav=(s=32)=>`<span style="width:${s}px;height:${s}px;background:color-mix(in srgb,var(--mve) 22%,transparent);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none">${ic("group",s>28?18:15,MVE,1)}</span>`;
+// Address books: Nextcloud (the shared account) and a plain CardDAV one.
+const BOOKS=[{id:"nc",name:"Contacts",acc:"Nextcloud",col:"var(--pri)",n:142},{id:"rc",name:"Recently contacted",acc:"Nextcloud",col:"var(--pri)",n:37,ro:1},{id:"wk",name:"Work",acc:"Radicale",col:"var(--tea)",n:58}];
+// Groups: how each is stored on the server (the domain treats them alike).
+const GROUPS=[{id:"fam",name:"Family",n:5,noMail:1,src:"Nextcloud group (CATEGORIES)"},{id:"bg",name:"Board games",n:5,src:"vCard 4 group card (KIND:group)"},{id:"run",name:"Riverside Runners",n:12,src:"Apple group card (X-ADDRESSBOOKSERVER-KIND)"},{id:"tm",name:"Sync team",n:4,src:"Nextcloud group (CATEGORIES)",book:"wk"}];
+const PEOPLE=[
+ {n:"Ana Weiss",e:"ana.weiss@example.org",g:["fam"]},
+ {n:"Ben Okafor",e:"ben@okafor.example",g:["bg"]},
+ {n:"Clara Ortiz",e:"clara.ortiz@example.net",g:["fam","run"]},
+ {n:"Elif Demir",e:"elif.demir@example.com",g:["bg"]},
+ {n:"Hannah Cole",e:"hannah.cole@northwind.example",g:["tm"],b:"wk"},
+ {n:"Jonas Becker",e:"jonas.becker@northwind.example",g:["tm"],b:"wk"},
+ {n:"Leo Fischer",e:"leo.fischer@example.org",g:["bg","run"]},
+ {n:"Maya Lindqvist",e:"maya.lindqvist@example.net",g:["fam","bg"],sel:1},
+ {n:"Oma Lindqvist",e:"",tel:"+46 8 555 014 22",g:["fam"]},
+ {n:"Priya Natarajan",e:"priya.n@northwind.example",g:["tm"],b:"wk"},
+ {n:"Tomás Rivera",e:"tomas.rivera@example.com",g:["fam","run"]},
+];
+const win=(w,h,inner,cap)=>`<div>${cap?`<div class="cap">${cap}</div>`:""}<div class="win" style="width:${w}px;height:${h}px">${inner}</div></div>`;
+const head=(tag,title,rec)=>`<div class="vt"><span class="tag ${rec?"rec":""}">${tag}</span><h2>${title}</h2>${rec?`<span class="recl">recommended</span>`:""}</div>`;
+const note=t=>`<div class="note">${t}</div>`;
+const intro=(h,ps,q)=>`<div class="intro"><h1>${h}</h1>${ps.map(p=>`<p>${p}</p>`).join("")}</div>${q?`<div class="decide"><b>To pick</b><span>${q}</span></div>`:""}`;
+const variant=(tag,title,rec,body,n)=>`<div class="var">${head(tag,title,rec)}${body}${n?note(n):""}</div>`;
+const gchips=ids=>ids.map(i=>{const g=GROUPS.find(x=>x.id===i);return `<span class="chip" style="background:color-mix(in srgb,var(--mve) 18%,transparent);color:var(--mve);height:24px;font-size:12px">${ic("group",14,MVE,1)}${g.name}</span>`}).join(" ");
+// Sidebar: new contact, all, address books per account, groups, Accounts at the foot.
+// Who has a photo (the card's PHOTO, inline or on the same server): a drawn placeholder.
+const PH={"Ana Weiss":"","Maya Lindqvist":"b","Tomás Rivera":"p3","Hannah Cole":"b"};
+const pav=(n,s=32)=>n in PH?`<span class="ph ${PH[n]}" style="width:${s}px;height:${s}px"></span>`:av(n,s);
+const second=(p,mode)=>p.e?p.e:p.tel?p.tel:"";
+// One list row. mode: a (quiet second line), b (+ an icon where no address), c (one line).
+function crow(p,mode,sel){
+  const two=mode!=="c",sec=second(p);
+  const mark=mode==="b"&&!p.e?`<span title="No email address" style="margin-left:auto">${ic("unsubscribe",16,T3)}</span>`:"";
+  return `<div class="cr${sel?" sel":""}" style="height:${two?48:40}px">${pav(p.n,two?32:28)}<div class="c"><span class="nm">${p.n}</span>${two&&sec?`<span class="em">${sec}</span>`:""}</div>${mark}</div>`;}
+function list(ps,mode,title,sub,sel,w=360,extra=""){let out="",last="";
+  for(const p of ps){const L=p.n[0];if(L!==last){out+=`<div class="letter">${L}</div>`;last=L;}out+=crow(p,mode,p.n===sel);}
+  return `<div class="pane" style="width:${w}px;border-right:1px solid var(--hi)"><div class="lh"><h3>${title}</h3><span class="sub">${sub}</span></div>
+   <div class="search">${ic("search",18,T3)}Search names, addresses, companies</div>${extra}<div style="overflow:hidden;flex:1">${out}</div></div>`;}
+const si=(sel,id,g,t,n,c)=>`<div class="si${id===sel?" on":""}">${c?`<span class="dot" style="background:${c}"></span>`:ic(g,18,id===sel?PRI:T3,id===sel?1:0)}${t}${n!=null?`<span class="n">${n}</span>`:""}</div>`;
+// The sidebar with several sources (every account's books) or one (no account heads, no book rows).
+function sideMany(sel="all"){return `<div class="side" style="width:248px"><div class="btnc">${ic("person_add",18,PRI)}New contact</div>
+  ${si(sel,"all","contacts","All contacts",200)}<div class="grp">Nextcloud</div>${si(sel,"nc","","Contacts",142,"var(--pri)")}
+  <div class="grp">Radicale</div>${si(sel,"wk","","Work",58,"var(--tea)")}<div class="grp">Groups</div>${GROUPS.map(g=>si(sel,g.id,"group",g.name,g.n)).join("")}
+  <div style="flex:1"></div>${si(sel,"","manage_accounts","Accounts")}</div>`;}
+function sideOne(sel="all"){return `<div class="side" style="width:248px"><div class="btnc">${ic("person_add",18,PRI)}New contact</div>
+  ${si(sel,"all","contacts","All contacts",142)}<div class="grp">Groups</div>${GROUPS.filter(g=>!g.book).map(g=>si(sel,g.id,"group",g.name,g.n)).join("")}
+  <div style="flex:1"></div>${si(sel,"","manage_accounts","Accounts")}</div>`;}
+function detail(p,one){const f=(k,v)=>`<div class="fact"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+  return `<div class="pane" style="flex:1;padding:24px 32px;gap:16px"><div style="display:flex;align-items:center;gap:20px">${pav(p.n,72)}<div style="display:flex;flex-direction:column;gap:4px"><span style="font:500 24px Rubik">${p.n}</span><span class="tip" style="font-size:13px">Product designer · Northwind</span></div>
+   <div style="margin-left:auto;display:flex;gap:8px"><span class="btn pri">${ic("mail",18,CR)}Write</span><span class="btn">${ic("edit",18,TX)}Edit</span></div></div>
+   <div>${f("Email",p.e+` <span class="tip">· home, preferred</span>`)}${f("Phone","+46 70 555 01 93 <span class='tip'>· mobile</span>")}${f("Birthday","14 March")}${f("Groups",gchips(p.g))}${one?"":f("Address book",`<span class="dot" style="background:var(--pri);width:8px;height:8px"></span> Contacts · Nextcloud`)}</div></div>`;}
+const NC=PEOPLE.filter(p=>!p.b),maya=PEOPLE.find(p=>p.sel);
+let B=intro("Contacts list and sources: CL1a–CL1c, CS1a–CS1b",[
+ "Round two of the window (decision <b>C2</b>), after living with CW1: the list row's second line (no more yellow <i>no email</i>), the cards' <b>photos</b> (inline in the vCard or on the same server; drawn placeholders here), and <b>hiding address books</b> such as Nextcloud's <i>Accounts</i> (the server's users). With one address book left the window looks like a one-source app.",
+ "Real scale 1280 × 800. Accounts: <b>Nextcloud</b> (blue) with Contacts, and the hidden Recently contacted and Accounts; <b>Radicale</b> (teal) with Work."],
+ "The row: CL1a, CL1b or CL1c (recommended: <b>CL1a</b>). Hiding: CS1a or CS1b (recommended: <b>CS1a</b>).");
+B+=variant("CL1a","Photo or initials, name, a quiet second line: the preferred email, else the phone, else nothing",1,
+ `<div class="row">${win(1280,800,sideMany()+list(PEOPLE,"a","All contacts","200",maya.n)+detail(maya),"Several sources")}</div>`,
+ "The second line is the same quiet colour for everyone; someone without an address shows their number (Oma), someone with neither shows the name alone. Nothing marks a missing address: it matters only when writing to a group, and the group's detail and Mail's completion name those members already.");
+B+=variant("CL1b","CL1a plus a quiet icon where there is no address",0,
+ `<div class="row">${win(1280,800,sideMany()+list(PEOPLE,"b","All contacts","200",maya.n)+detail(maya),"")}</div>`,
+ "A muted <i>unsubscribe</i> icon at the row's end, only on the people Mail cannot write to. <b>Flaw:</b> still a mark on rows that are fine for calling; one more thing to read.");
+B+=variant("CL1c","One line per person (40 px), photo and name; the details only in the detail pane",0,
+ `<div class="row">${win(1280,800,sideMany()+list(PEOPLE,"c","All contacts","200",maya.n,360,`<div style="display:flex;gap:6px;padding:0 16px 8px"><span class="chip" style="background:var(--hi);color:var(--tx2);height:24px">${ic("filter_list",14,T2)}Without email · 1</span></div>`)+detail(maya),"With a filter chip: Without email")}</div>`,
+ "Denser, like a phone's list; a <i>Without email</i> filter chip answers \"who can't I mail\" when you ask. <b>Flaw:</b> two people of one name look alike; the address is a click away.");
+B+=variant("CS1a","Hidden by the config; one source left: no account heads, no book rows, no Address book line",1,
+ `<div class="row">${win(1280,800,sideOne()+list(NC,"a","All contacts","142",maya.n)+detail(maya,1),"Nextcloud's Contacts only: Accounts and Recently contacted hidden (the defaults), Radicale's Work hidden by the config")}</div>
+  <div class="row"><pre class="cfg"># contacts.toml (or [contacts] in Spectra's config.toml)
+# Nextcloud's two generated books are off by default:
+system_address_book = false   # "Accounts" / "Konten": the server's users
+recently_contacted = false
+# Any other book, any account: by name, id, &lt;account&gt;/&lt;id&gt; or address
+hide_books = ["Work"]</pre>
+  <div style="width:520px;background:var(--surf);border-radius:17px;outline:1px solid var(--hi);padding:16px 20px">${["Server|https://cloud.example.org","Sign-in|Your Nextcloud account","Address books|Contacts (142) · hidden: Recently contacted, Accounts"].map(x=>{const [k,v]=x.split("|");return `<div class="fact"><span class="k">${k}</span><span class="v">${v}</span></div>`}).join("")}<div class="tip" style="padding-top:8px">The accounts page names the hidden books (and the config key), so they are never a mystery.</div></div></div>`,
+ "Hidden books are not synced, not stored, not shown and not completed for Mail. Declarative like the rest; the accounts page says what is hidden. With one book left, the sidebar keeps All contacts and the groups only, and the detail drops its Address book line.");
+B+=variant("CS1b","A show/hide switch per book on the accounts page, kept in the app's state",0,
+ `<div class="row"><div style="width:520px;background:var(--surf);border-radius:17px;outline:1px solid var(--hi);padding:16px 20px;display:flex;flex-direction:column;gap:4px"><div class="grp" style="padding-left:0">Address books</div>${[["Contacts",142,1],["Recently contacted",37,0],["Accounts",12,0]].map(([n,c,on])=>`<div style="display:flex;align-items:center;gap:12px;height:40px"><span class="dot" style="background:var(--pri)"></span>${n}<span class="tip">${c}</span><span style="margin-left:auto;width:36px;height:20px;border-radius:10px;background:${on?"var(--pri)":"var(--hi2)"};position:relative"><span style="position:absolute;top:2px;${on?"right":"left"}:2px;width:16px;height:16px;border-radius:50%;background:var(--crust)"></span></span></div>`).join("")}</div></div>`,
+ "Quicker to try out. <b>Flaw:</b> click-to-configure, which the project avoids (config over clicks); a book switched off here and on in the config needs a rule for who wins. Could come later, off by default.");
+document.getElementById("board").innerHTML=B;
+</script></body></html>

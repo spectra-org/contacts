@@ -25,8 +25,16 @@
             "h": 4000,
             "page": "contacts",
             "title": "Adding an account: CA1 the kit's steps with the shared Nextcloud account first (recommended), CA2 a one-press card"
+        },
+        "ContactsList.dc.html": {
+            "x": 4560,
+            "y": 0,
+            "w": 1440,
+            "h": 5000,
+            "page": "contacts",
+            "title": "List and sources: CL1a quiet second line with photos (recommended), CL1b a no-email icon, CL1c one line; CS1a hidden by config, one-source look (recommended), CS1b a switch per book"
         }
     },
-    "order": ["ContactsWindow.dc.html", "ContactsCompose.dc.html", "ContactsAccounts.dc.html"],
+    "order": ["ContactsWindow.dc.html", "ContactsCompose.dc.html", "ContactsAccounts.dc.html", "ContactsList.dc.html"],
     "pages": [{ "id": "contacts", "name": "Contacts" }]
 }

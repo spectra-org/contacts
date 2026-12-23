@@ -41,6 +41,7 @@ fn answers_are_tagged() {
                 name: "Ana".into(),
                 email: "ana@example.org".into(),
                 book: "nc/contacts".into(),
+                photo: String::new(),
             },
         ],
     });

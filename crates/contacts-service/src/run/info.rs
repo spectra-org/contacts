@@ -29,6 +29,20 @@ impl Worker {
                     writable: b.writable,
                     enabled: true,
                 })
+                .chain(
+                    self.hidden
+                        .iter()
+                        .filter(|b| b.account == a.name)
+                        .map(|b| BookInfo {
+                            key: b.key.clone(),
+                            account: b.account.clone(),
+                            id: b.id.clone(),
+                            name: b.name.clone(),
+                            writable: b.writable,
+                            enabled: false,
+                            ..Default::default()
+                        }),
+                )
                 .collect();
         }
         ContactsInfo {

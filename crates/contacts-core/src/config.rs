@@ -93,6 +93,14 @@ pub struct Config {
     /// Nextcloud's "Recently contacted" address book (people you mailed,
     /// kept by Nextcloud): synced and shown when true.
     pub recently_contacted: bool,
+    /// Nextcloud's system address book of the server's users ("Accounts",
+    /// "Konten"): synced and shown when true.
+    pub system_address_book: bool,
+    /// Address books left out (not synced, not shown, not completed for
+    /// Mail), any account: by name ("Work"), id (the last part of its
+    /// address), `<account>/<id>` or address. An account's `books.<id>`
+    /// `enable = true` brings one back.
+    pub hide_books: Vec<String>,
     /// What the window shows while a screen is shared.
     pub sharing: Sharing,
     /// Accounts the config declares (optional): shown "managed by config".
@@ -106,26 +114,60 @@ impl Default for Config {
             enable_set: false,
             refresh_min: 15,
             recently_contacted: false,
+            system_address_book: false,
+            hide_books: Vec::new(),
             sharing: Sharing::Initials,
             accounts: Vec::new(),
         }
     }
 }
 
-impl Account {
-    /// Whether the address book `id` is synced: the config's override,
-    /// else on (Nextcloud's "Recently contacted" follows `recently`).
-    pub fn book_on(&self, id: &str, recently: bool) -> bool {
-        match self.books.get(id) {
-            Some(o) => o.enable,
-            None => recently || !is_recently_contacted(id),
+/// An address book as the server lists it, for the show rules.
+#[derive(Clone, Copy, Debug)]
+pub struct BookRef<'a> {
+    pub id: &'a str,
+    pub name: &'a str,
+    pub url: &'a str,
+}
+
+impl Config {
+    /// Whether the account's book is synced and shown: the account's
+    /// `books.<id>` first, then `hide_books`, then Nextcloud's two
+    /// generated books follow `recently_contacted` and `system_address_book`.
+    pub fn book_shown(&self, a: &Account, b: BookRef) -> bool {
+        if let Some(o) = a.books.get(b.id) {
+            return o.enable;
         }
+        let key = format!("{}/{}", a.name, b.id);
+        let url = b.url.trim_end_matches('/');
+        let hidden = self.hide_books.iter().map(|h| h.trim()).any(|h| {
+            !h.is_empty()
+                && (h.eq_ignore_ascii_case(b.name)
+                    || h == b.id
+                    || h == key
+                    || h.trim_end_matches('/') == url)
+        });
+        if hidden {
+            return false;
+        }
+        if is_recently_contacted(b.id) {
+            return self.recently_contacted;
+        }
+        if is_system_address_book(b.id) {
+            return self.system_address_book;
+        }
+        true
     }
 }
 
 /// Nextcloud's system address book of people the user mailed.
 pub fn is_recently_contacted(id: &str) -> bool {
     id.starts_with("z-app-generated--contactsinteraction")
+}
+
+/// Nextcloud's system address book of the server's users ("Accounts").
+pub fn is_system_address_book(id: &str) -> bool {
+    id.starts_with("z-server-generated--system")
 }
 
 #[cfg(test)]

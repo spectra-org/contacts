@@ -2,11 +2,15 @@
 //! to date in the store (sync-collection, else the ETag listing), books
 //! turned off or gone dropped. And a change's card writes, sent and kept.
 
-use spectra_contacts_core::config::Account;
+use std::collections::HashSet;
 
+use spectra_contacts_core::config::{Account, BookRef, Config};
+
+use crate::adapters::photos::Photos;
 use crate::adapters::sqlite::{BookRow, Db};
 use crate::domain::Index;
 use crate::domain::groups::edit::Write;
+use crate::domain::photo::{self, Photo};
 use crate::ports::{DavError, Remote};
 
 #[derive(Debug)]
@@ -37,18 +41,25 @@ impl From<rusqlite::Error> for SyncError {
     }
 }
 
-/// The book keys the account keeps.
+/// What an account's sync left: the books kept, and those the config
+/// hides (listed for the accounts page, never synced or stored).
+#[derive(Debug, Default)]
+pub struct Synced {
+    pub keep: Vec<String>,
+    pub hidden: Vec<BookRow>,
+}
+
 pub async fn sync_account<R: Remote>(
     r: &R,
     db: &mut Db,
+    cfg: &Config,
     a: &Account,
-    recently: bool,
-) -> Result<Vec<String>, SyncError> {
+) -> Result<Synced, SyncError> {
     let books = r.books().await?;
-    let mut keep = Vec::new();
-    for b in books.iter().filter(|b| a.book_on(&b.id, recently)) {
+    let mut out = Synced::default();
+    for b in &books {
         let key = format!("{}/{}", a.name, b.id);
-        db.set_book(&BookRow {
+        let row = BookRow {
             key: key.clone(),
             account: a.name.clone(),
             id: b.id.clone(),
@@ -56,16 +67,74 @@ pub async fn sync_account<R: Remote>(
             url: b.url.clone(),
             token: None,
             writable: b.writable,
-        })?;
+        };
+        let shown = cfg.book_shown(
+            a,
+            BookRef {
+                id: &b.id,
+                name: &row.name,
+                url: &b.url,
+            },
+        );
+        if !shown {
+            out.hidden.push(row);
+            continue;
+        }
+        db.set_book(&row)?;
         sync_book(r, db, &key).await?;
-        keep.push(key);
+        out.keep.push(key);
     }
     for old in db.books()?.into_iter().filter(|b| b.account == a.name) {
-        if !keep.contains(&old.key) {
+        if !out.keep.contains(&old.key) {
             db.remove_book(&old.key)?;
         }
     }
-    Ok(keep)
+    Ok(out)
+}
+
+/// The most linked photos fetched in one sync.
+pub const MAX_FETCH: usize = 100;
+
+/// Fetches the photos the account's cards link to on its own server that
+/// have no thumbnail yet (a link elsewhere is never fetched: it would tell
+/// that server who looks, and the sign-in is not sent there); `failed`
+/// keys are not asked again. How many were made.
+pub async fn sync_photos<R: Remote>(
+    r: &R,
+    db: &mut Db,
+    photos: &Photos,
+    a: &Account,
+    failed: &mut HashSet<String>,
+) -> Result<usize, SyncError> {
+    let origin = |u: &str| spectra_dav::origin(u).map(str::to_ascii_lowercase);
+    let own = origin(&a.url);
+    let prefix = format!("{}/", a.name);
+    // Asked first: the store is not held across the requests.
+    let want: Vec<(String, String)> = db
+        .entries()?
+        .iter()
+        .filter(|e| e.book.starts_with(&prefix))
+        .filter_map(|e| match (photo::key(&e.card), photo::photo(&e.card)) {
+            (Some(k), Some(Photo::Uri(u))) => Some((k, u)),
+            _ => None,
+        })
+        .filter(|(k, u)| {
+            let here = origin(u);
+            here.is_some() && here == own && !failed.contains(k) && photos.have(k).is_none()
+        })
+        .take(MAX_FETCH)
+        .collect();
+    let mut made = 0;
+    for (key, url) in want {
+        match r.photo(&url).await {
+            Ok(b) if photos.put(&key, &b).is_some() => made += 1,
+            Err(DavError::Net(n)) => return Err(DavError::Net(n).into()),
+            _ => {
+                failed.insert(key);
+            }
+        }
+    }
+    Ok(made)
 }
 
 pub async fn sync_book<R: Remote>(r: &R, db: &mut Db, key: &str) -> Result<(), SyncError> {

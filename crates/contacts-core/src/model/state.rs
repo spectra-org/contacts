@@ -15,7 +15,8 @@ pub struct BookInfo {
     pub contacts: u32,
     pub groups: u32,
     pub writable: bool,
-    /// Synced and shown (`[accounts.books]`, "Recently contacted").
+    /// Synced and shown; false: hidden by the config (`hide_books`,
+    /// `[accounts.books]`, Nextcloud's generated books), listed only.
     pub enabled: bool,
 }
 

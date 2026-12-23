@@ -56,4 +56,6 @@ pub trait Remote {
         etag: Option<&str>,
     ) -> impl Future<Output = Result<Option<String>, DavError>>;
     fn delete(&self, url: &str, etag: Option<&str>) -> impl Future<Output = Result<(), DavError>>;
+    /// A photo the card links to, on the account's own server.
+    fn photo(&self, url: &str) -> impl Future<Output = Result<Vec<u8>, DavError>>;
 }

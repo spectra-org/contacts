@@ -214,6 +214,7 @@ impl Db {
                     etag,
                     card,
                     writable,
+                    photo: None,
                 });
             }
         }

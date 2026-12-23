@@ -14,10 +14,53 @@ fn defaults_and_own_file() {
     assert!(c.enable && c.enable_set);
     assert_eq!(c.sharing, Sharing::Shown);
     let a = &c.accounts[0];
-    assert!(!a.book_on("work", false));
-    assert!(a.book_on("contacts", false));
-    assert!(!a.book_on("z-app-generated--contactsinteraction--recent", false));
-    assert!(a.book_on("z-app-generated--contactsinteraction--recent", true));
+    let b = |id| BookRef {
+        id,
+        name: "",
+        url: "",
+    };
+    assert!(!c.book_shown(a, b("work")));
+    assert!(c.book_shown(a, b("contacts")));
+    assert!(!c.book_shown(a, b("z-app-generated--contactsinteraction--recent")));
+    assert!(!c.book_shown(a, b("z-server-generated--system")));
+    let on = Config {
+        recently_contacted: true,
+        system_address_book: true,
+        ..c.clone()
+    };
+    assert!(on.book_shown(a, b("z-app-generated--contactsinteraction--recent")));
+    assert!(on.book_shown(a, b("z-server-generated--system")));
+}
+
+#[test]
+fn hide_books_by_name_id_key_or_address() {
+    let c = parse_contacts_toml(
+        "hide_books = [\"birthdays\", \"cloud/work\", \"https://c.example/remote.php/dav/addressbooks/users/me/old\", \"Kollegen\"]\n[[accounts]]\nname = \"cloud\"\nurl = \"https://c.example/remote.php/dav\"\n[accounts.books]\nkeep = { enable = true }\n",
+    )
+    .unwrap();
+    let a = &c.accounts[0];
+    let shown = |id: &str, name: &str| {
+        let url = format!("https://c.example/remote.php/dav/addressbooks/users/me/{id}/");
+        c.book_shown(
+            a,
+            BookRef {
+                id,
+                name,
+                url: &url,
+            },
+        )
+    };
+    assert!(shown("contacts", "Contacts"));
+    assert!(!shown("birthdays", "Birthdays"), "by id");
+    assert!(!shown("work", "Work"), "by account/id");
+    assert!(!shown("old", "Old"), "by address, slash or not");
+    assert!(!shown("team", "kollegen"), "by name, any case");
+    assert!(shown("keep", "Kollegen"), "the account's own enable wins");
+    assert!(
+        parse_contacts_toml("system_address_book = true\n")
+            .unwrap()
+            .system_address_book
+    );
 }
 
 #[test]

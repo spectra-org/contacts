@@ -9,6 +9,7 @@ pub fn entry(book: &str, file: &str, body: &str) -> Entry {
         etag: Some(format!("\"{file}\"")),
         card,
         writable: true,
+        photo: None,
     }
 }
 

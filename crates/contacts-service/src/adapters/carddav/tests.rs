@@ -11,6 +11,12 @@ use super::*;
 pub const ROOT: &str = "/remote.php/dav";
 pub const HOME: &str = "/remote.php/dav/addressbooks/users/me/";
 pub const CONTACTS: &str = "/remote.php/dav/addressbooks/users/me/contacts/";
+pub const SYSTEM: &str = "/remote.php/dav/addressbooks/users/me/z-server-generated--system/";
+/// A linked photo on the same server (a plain-text image: the kit's fake
+/// carries text bodies), and one elsewhere.
+pub const PHOTO: &str = "/remote.php/dav/photos/maya.ppm";
+pub const PPM: &str = "P3\n2 2\n255\n255 0 0 0 255 0 0 0 255 255 255 255\n";
+pub const FOREIGN: &str = "https://photos.example.invalid/clara.jpg";
 pub const RECENT: &str =
     "/remote.php/dav/addressbooks/users/me/z-app-generated--contactsinteraction--recent/";
 
@@ -53,7 +59,7 @@ pub fn nextcloud() -> Arc<Server> {
             r#"<d:multistatus xmlns:d="DAV:" xmlns:card="urn:ietf:params:xml:ns:carddav"><d:response><d:href>{HOME}</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>{}{}</d:multistatus>"#,
             book_xml(CONTACTS, "Contacts", true),
             book_xml(RECENT, "Recently contacted", false)
-        ),
+        ) .replace("</d:multistatus>", &format!("{}</d:multistatus>", book_xml(SYSTEM, "Accounts", false))),
     );
     s.read_only.lock().unwrap().push(RECENT.into());
     for (file, body) in cards() {
@@ -63,6 +69,13 @@ pub fn nextcloud() -> Arc<Server> {
             &body,
         );
     }
+    s.read_only.lock().unwrap().push(SYSTEM.into());
+    s.put_object(
+        &format!("{SYSTEM}admin.vcf"),
+        "\"admin\"",
+        &card("admin", "Robin Admin", "EMAIL:robin.admin@example.org\r\n"),
+    );
+    s.route("GET", PHOTO, 200, PPM);
     s.put_object(
         &format!("{RECENT}r1.vcf"),
         "\"r1\"",
@@ -71,15 +84,21 @@ pub fn nextcloud() -> Arc<Server> {
     s
 }
 
+/// Ana's inline photo: a small PNG, base64.
+pub fn png_b64() -> String {
+    use base64::Engine;
+    base64::engine::general_purpose::STANDARD.encode(crate::adapters::photos::tests::png(48, 32))
+}
+
 pub fn card(uid: &str, fn_: &str, rest: &str) -> String {
     format!("BEGIN:VCARD\r\nVERSION:3.0\r\nUID:{uid}\r\nFN:{fn_}\r\n{rest}END:VCARD\r\n")
 }
 
 pub fn cards() -> Vec<(&'static str, String)> {
     vec![
-        ("ana.vcf", card("ana", "Ana Souza", "EMAIL;TYPE=HOME:ana@home.example\r\nEMAIL;TYPE=WORK,pref:ana@work.example\r\nCATEGORIES:Family\r\n")),
-        ("clara.vcf", card("clara", "Clara Souza", "EMAIL:clara@example.org\r\nCATEGORIES:Family\r\n")),
-        ("maya.vcf", card("maya", "Maya Souza", "EMAIL:maya@example.org\r\nCATEGORIES:Family\r\n")),
+        ("ana.vcf", card("ana", "Ana Souza", &format!("EMAIL;TYPE=HOME:ana@home.example\r\nEMAIL;TYPE=WORK,pref:ana@work.example\r\nCATEGORIES:Family\r\nPHOTO;ENCODING=b;TYPE=PNG:{}\r\n", png_b64()))),
+        ("clara.vcf", card("clara", "Clara Souza", &format!("EMAIL:clara@example.org\r\nCATEGORIES:Family\r\nPHOTO;VALUE=uri:{FOREIGN}\r\n"))),
+        ("maya.vcf", card("maya", "Maya Souza", &format!("EMAIL:maya@example.org\r\nCATEGORIES:Family\r\nPHOTO;VALUE=uri:{BASE}{PHOTO}\r\n"))),
         ("oma.vcf", card("oma", "Oma", "TEL:+49 30 1\r\nCATEGORIES:Family\r\n")),
         ("tomas.vcf", card("tomas", "Tomás Souza", "EMAIL:tomas@example.org\r\nCATEGORIES:Family\r\n")),
         ("team.vcf", "BEGIN:VCARD\r\nVERSION:4.0\r\nUID:team\r\nKIND:group\r\nFN:Team\r\nMEMBER:urn:uuid:ana\r\nMEMBER:urn:uuid:clara\r\nEND:VCARD\r\n".into()),
@@ -104,7 +123,8 @@ pub fn remote(s: &Arc<Server>) -> CardDav {
 async fn lists_address_books_with_their_rights() {
     let s = nextcloud();
     let b = remote(&s).books().await.unwrap();
-    assert_eq!(b.len(), 2);
+    assert_eq!(b.len(), 3);
+    assert_eq!(b[2].name.as_deref(), Some("Accounts"));
     assert_eq!((b[0].id.as_str(), b[0].writable), ("contacts", true));
     assert_eq!(b[0].name.as_deref(), Some("Contacts"));
     assert!(!b[1].writable);

@@ -121,11 +121,58 @@ async fn client(sock: &std::path::Path, dav: &spectra_dav::fake::Server) {
         .state(|i| i.accounts.first().is_some_and(|a| a.status == "ok"))
         .await;
     assert_eq!((info.contacts, info.groups), (5, 3));
-    assert_eq!(info.accounts[0].books.len(), 1, "Recently contacted off");
+    let books = &info.accounts[0].books;
+    let shown: Vec<(&str, bool)> = books.iter().map(|b| (b.name.as_str(), b.enabled)).collect();
+    assert_eq!(
+        shown,
+        [
+            ("Contacts", true),
+            ("Recently contacted", false),
+            ("Accounts", false)
+        ],
+        "Nextcloud's generated books listed, off"
+    );
     let s = serde_json::to_string(&info).unwrap();
     assert!(
         !s.contains("Ana") && !s.contains("example.org"),
         "no names in the state: {s}"
+    );
+
+    c.send(&ClientMsg::Complete {
+        req: "0".into(),
+        query: "robin".into(),
+        limit: None,
+    })
+    .await;
+    let none = c
+        .until(|m| match m {
+            ServerMsg::Completions { req, items } if req == "0" => Some(items),
+            _ => None,
+        })
+        .await;
+    assert!(none.is_empty(), "a hidden book is not completed: {none:?}");
+    c.send(&ClientMsg::List {
+        req: "p".into(),
+        book: None,
+        group: None,
+        query: String::new(),
+    })
+    .await;
+    let rows = c
+        .until(|m| match m {
+            ServerMsg::Contacts { req, contacts } if req == "p" => Some(contacts),
+            _ => None,
+        })
+        .await;
+    let with: Vec<&str> = rows
+        .iter()
+        .filter(|r| std::path::Path::new(&r.photo).is_file())
+        .map(|r| r.name.as_str())
+        .collect();
+    assert_eq!(
+        with,
+        ["Ana Souza", "Maya Souza"],
+        "inline and same-server photos"
     );
 
     c.send(&ClientMsg::Complete {

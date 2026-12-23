@@ -27,6 +27,8 @@ pub struct ContactRow {
     /// `<account>/<book>`.
     pub book: String,
     pub org: String,
+    /// The photo's thumbnail (a local file the service keeps); empty: none.
+    pub photo: String,
 }
 
 /// One contact, whole.
@@ -50,6 +52,8 @@ pub struct Contact {
     /// The groups it is in (ids).
     pub groups: Vec<String>,
     pub writable: bool,
+    /// The photo's thumbnail (a local file); empty: none.
+    pub photo: String,
 }
 
 /// What an edit sends (a new contact: no id). Fields not here (photo,
@@ -101,6 +105,9 @@ pub enum Completion {
         name: String,
         email: String,
         book: String,
+        /// The photo's thumbnail (a local file); absent: none.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        photo: String,
     },
 }
 

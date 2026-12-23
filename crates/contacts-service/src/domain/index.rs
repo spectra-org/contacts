@@ -20,6 +20,8 @@ pub struct Entry {
     pub etag: Option<String>,
     pub card: Card,
     pub writable: bool,
+    /// The photo's thumbnail file, once the service made it.
+    pub photo: Option<String>,
 }
 
 impl Entry {
@@ -83,6 +85,7 @@ impl Index {
                 .unwrap_or_default(),
             book: e.book.clone(),
             org: c.parts("ORG").into_iter().next().unwrap_or_default(),
+            photo: e.photo.clone().unwrap_or_default(),
         }
     }
 
@@ -126,6 +129,7 @@ impl Index {
             note: c.text("NOTE").unwrap_or_default(),
             groups,
             writable: e.writable,
+            photo: e.photo.clone().unwrap_or_default(),
         })
     }
 }

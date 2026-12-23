@@ -5,6 +5,7 @@ pub mod card;
 pub mod complete;
 pub mod groups;
 pub mod index;
+pub mod photo;
 pub mod vcard;
 
 pub use index::{Entry, Index};

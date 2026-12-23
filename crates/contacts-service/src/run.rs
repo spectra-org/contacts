@@ -5,8 +5,9 @@
 
 mod info;
 mod ops;
+mod photos;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -17,7 +18,8 @@ use spectra_rt::sync::broadcast::error::RecvError;
 use spectra_rt::sync::{Mutex, mpsc};
 
 use crate::adapters::carddav::CardDav;
-use crate::adapters::sqlite::Db;
+use crate::adapters::photos::Photos;
+use crate::adapters::sqlite::{BookRow, Db};
 use crate::domain::Index;
 use crate::http::{Auth, Transport};
 use crate::hub::{Bus, Event};
@@ -75,6 +77,11 @@ pub(crate) struct Worker {
     pub data: Arc<Data>,
     pub sharing: bool,
     pub accounts: Vec<ContactsAccountInfo>,
+    pub photos: Photos,
+    /// Photo keys that are no image this app reads (not tried again).
+    pub failed_photos: HashSet<String>,
+    /// The books the config hides, per the last sync (listed, not synced).
+    pub hidden: Vec<BookRow>,
 }
 
 impl Worker {
@@ -109,10 +116,11 @@ async fn remote(
 
 impl Worker {
     pub fn reload(&mut self) {
-        let entries = self.db.entries().unwrap_or_else(|e| {
+        let mut entries = self.db.entries().unwrap_or_else(|e| {
             eprintln!("contacts: store: {e}");
             Vec::new()
         });
+        self.attach_photos(&mut entries);
         let ix = Index::new(entries);
         *self.data.index.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(ix);
         let used = self.db.used().unwrap_or_default();
@@ -127,16 +135,33 @@ impl Worker {
             self.status(&a.name, "syncing", None);
             let r = match self.remote(a).await {
                 Ok(r) => {
-                    crate::sync::sync_account(&r, &mut self.db, a, self.cfg.recently_contacted)
+                    let s = match crate::sync::sync_account(&r, &mut self.db, &self.cfg, a).await {
+                        Ok(s) => crate::sync::sync_photos(
+                            &r,
+                            &mut self.db,
+                            &self.photos,
+                            a,
+                            &mut self.failed_photos,
+                        )
                         .await
-                        .map_err(|e| (e.kind(), matches!(e, SyncError::Dav(DavError::Net(_)))))
+                        .map(|_| s),
+                        Err(e) => Err(e),
+                    };
+                    s.map_err(|e| (e.kind(), matches!(e, SyncError::Dav(DavError::Net(_)))))
                 }
                 Err(PasswordError::Missing) => Err(("no_password", false)),
                 Err(e) => Err((e.kind(), false)),
             };
             match r {
-                Ok(books) => {
-                    eprintln!("contacts: {}: synced {} address books", a.name, books.len());
+                Ok(s) => {
+                    eprintln!(
+                        "contacts: {}: synced {} address books, {} hidden",
+                        a.name,
+                        s.keep.len(),
+                        s.hidden.len()
+                    );
+                    self.hidden.retain(|b| b.account != a.name);
+                    self.hidden.extend(s.hidden);
                     let now = (self.deps.clock)();
                     if let Some(x) = self.accounts.iter_mut().find(|x| x.name == a.name) {
                         x.last_sync = Some(now);
@@ -151,6 +176,7 @@ impl Worker {
             }
         }
         let names: Vec<&str> = accts.iter().map(|a| a.name.as_str()).collect();
+        self.hidden.retain(|b| names.contains(&b.account.as_str()));
         if let Ok(books) = self.db.books() {
             for b in books
                 .iter()
@@ -198,6 +224,9 @@ pub async fn run(
         data,
         sharing: false,
         accounts,
+        photos: Photos::new(dir.join("photos")),
+        failed_photos: HashSet::new(),
+        hidden: Vec::new(),
     };
     w.reload();
     if !w.cfg.enable {

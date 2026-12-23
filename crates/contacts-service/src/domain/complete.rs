@@ -88,6 +88,7 @@ impl Index {
                         name: name.clone(),
                         email: m,
                         book: e.book.clone(),
+                        photo: e.photo.clone().unwrap_or_default(),
                     },
                 ));
             }

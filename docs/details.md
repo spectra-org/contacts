@@ -19,6 +19,7 @@ system_address_book = false   # Nextcloud's "Accounts"
 hide_books = []               # e.g. ["Work", "cloud/birthdays"]
 default_book = ""             # where a new contact from Mail goes, e.g. "Personal"
 sharing = "initials"   # or "shown"
+decorations = "auto"   # or "app", "system", "none": no desktop title bar on KDE/GNOME, the window's own buttons (WC1)
 ```
 
 ## Checks

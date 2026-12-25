@@ -85,5 +85,8 @@ Item {
                 }
             }
         }
+        ContactsGroupEdit {
+            visible: root.g.writable === true && !Contacts.hidden
+        }
     }
 }

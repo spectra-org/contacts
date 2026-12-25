@@ -84,7 +84,7 @@ mod merge;
 
 pub use edit::{apply, new_card};
 pub use fields::{
-    addresses, anniversary, emails, impps, name, nickname, org, phones, related, urls,
+    Name, addresses, anniversary, emails, impps, name, nickname, org, phones, related, urls,
 };
 
 #[cfg(test)]

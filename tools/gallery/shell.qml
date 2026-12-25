@@ -14,7 +14,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["ContactsWindow", "ContactsOneSource", "ContactsGroup", "ContactsEdit", "ContactsSharing", "ContactsEmpty", "ContactsAccounts", "ContactsAccountAdd", "ContactsWindowControls", "ContactsEditControls", "ContactsAccountsControls"]
+    readonly property var all: ["ContactsWindow", "ContactsOneSource", "ContactsGroup", "ContactsEdit", "ContactsEditMore", "ContactsEditEnd", "ContactsSharing", "ContactsEmpty", "ContactsAccounts", "ContactsAccountAdd", "ContactsWindowControls", "ContactsEditControls", "ContactsAccountsControls"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -69,6 +69,8 @@ ShellRoot {
             d = data(Fake.info(), Fake.rows.filter(r => Fake.family.includes(r.id)));
             break;
         case "ContactsEdit":
+        case "ContactsEditMore":
+        case "ContactsEditEnd":
             Contacts.selected = "cloud/contacts/maya.vcf";
             break;
         case "ContactsSharing":
@@ -93,8 +95,12 @@ ShellRoot {
         }
         Contacts.fake = d;
         Contacts.refresh();
-        if (name === "ContactsEdit")
+        if (name.startsWith("ContactsEdit"))
             v.edit();
+        if (name === "ContactsEditMore" || name === "ContactsEditEnd") {
+            scroll.to = name === "ContactsEditEnd" ? 1 : 0.55;
+            scroll.restart();
+        }
         if (name === "ContactsAccountAdd")
             Qt.callLater(() => v.accountsPage.pick("+"));
     }
@@ -143,6 +149,16 @@ ShellRoot {
                 id: view
                 anchors.fill: parent
                 sourceComponent: ContactsView {}
+            }
+        }
+        // Once the editor is laid out.
+        Timer {
+            id: scroll
+            property real to: 0
+            interval: 500
+            onTriggered: {
+                const f = view.item.editor.flick;
+                f.contentY = Math.max(0, f.contentHeight - f.height) * to;
             }
         }
         Timer {

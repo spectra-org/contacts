@@ -2,6 +2,14 @@
     "v": 3,
     "attachments": {},
     "boards": {
+        "ContactsFields.dc.html": {
+            "x": 6880,
+            "y": 0,
+            "w": 1360,
+            "h": 1200,
+            "page": "contacts",
+            "title": "The full editor: EF1 a label field beside each line (recommended), EF2 label chips"
+        },
         "ContactsWindow.dc.html": {
             "x": 0,
             "y": 0,
@@ -35,6 +43,6 @@
             "title": "List and sources: CL1a quiet second line with photos (recommended), CL1b a no-email icon, CL1c one line; CS1a hidden by config, one-source look (recommended), CS1b a switch per book"
         }
     },
-    "order": ["ContactsWindow.dc.html", "ContactsCompose.dc.html", "ContactsAccounts.dc.html", "ContactsList.dc.html"],
+    "order": ["ContactsWindow.dc.html", "ContactsCompose.dc.html", "ContactsAccounts.dc.html", "ContactsList.dc.html", "ContactsFields.dc.html"],
     "pages": [{ "id": "contacts", "name": "Contacts" }]
 }

@@ -19,6 +19,7 @@ FocusScope {
     property bool editing: false
     property string editId: ""
     readonly property alias accountsPage: accounts.item
+    readonly property var editor: editing ? pane.item : null
     // The strip above the detail for the window's own buttons (none without them).
     readonly property real barHeight: controls.shown ? Look.control.md + 2 * Look.space.sm : 0
 
@@ -26,11 +27,13 @@ FocusScope {
 
     function newContact(): void {
         page = "";
+        editing = false;
         editId = "";
         editing = true;
     }
     function edit(): void {
         if (Contacts.contact?.writable) {
+            editing = false;
             editId = Contacts.contact.id;
             editing = true;
         }
@@ -90,6 +93,7 @@ FocusScope {
             color: Theme.outlineVariant
         }
         Loader {
+            id: pane
             anchors.fill: parent
             anchors.topMargin: root.barHeight
             sourceComponent: root.editing ? editor : Contacts.contact ? person : Contacts.group ? groupView : empty

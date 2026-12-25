@@ -1,6 +1,7 @@
 use spectra_contacts_core::model::ContactInput;
 
 use super::*;
+use crate::domain::Index;
 use crate::domain::index::tests::*;
 
 fn cats(w: &Write) -> (String, Vec<String>) {
@@ -228,7 +229,7 @@ fn a_member_change_keeps_members_that_are_no_known_person() {
         Some("rad/main/team.vcf"),
         None,
         "Team",
-        &["rad/main/b3.vcf".into()],
+        &["rad/main/b3.vcf".into(), "rad/main/sub.vcf".into()],
         false,
         "",
     )
@@ -240,5 +241,27 @@ fn a_member_change_keeps_members_that_are_no_known_person() {
         crate::domain::card::members(card),
         ["b3", "sub", "gone"],
         "the nested group and the unknown one stay"
+    );
+}
+
+#[test]
+fn a_card_without_a_name_can_still_be_saved() {
+    let mut e = vec![entry(
+        RAD,
+        "n.vcf",
+        "VERSION:3.0\r\nUID:n\r\nEMAIL:n@x.example\r\n",
+    )];
+    e.push(entry(
+        RAD,
+        "g.vcf",
+        "VERSION:3.0\r\nUID:g\r\nFN:Grandma\r\n",
+    ));
+    let ix = Index::new(e);
+    let input = ContactInput::default();
+    assert!(save_contact(&ix, Some("rad/main/n.vcf"), None, &input, "").is_ok());
+    // A name can't be taken away entirely.
+    assert_eq!(
+        save_contact(&ix, Some("rad/main/g.vcf"), None, &input, ""),
+        Err("bad_request")
     );
 }

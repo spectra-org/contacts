@@ -6,65 +6,136 @@ import "../../../modules/contacts"
 import "../blocks"
 import ".."
 
-// Edit a contact, or a new one (`contactId` ""; it goes to the shown
-// book, else the first writable one). Names, company, title, addresses,
-// numbers, birthday, note; everything else on the card stays. Save sends
-// it with the card's ETag; a conflict or a refusal is said here.
+// Edit a contact, or a new one (`contactId` ""; it goes to the chosen
+// book). Everything the app shows can be changed; the rest of the card
+// stays. Save sends it with the version it started from: a conflict or a
+// refusal is said here.
 Item {
     id: root
 
     property string contactId: ""
     signal done
 
-    readonly property var c: contactId !== "" ? (Contacts.contact ?? {}) : ({})
-    readonly property string book: Contacts.filter.startsWith("book:") && Contacts.books.find(b => "book:" + b.key === Contacts.filter)?.writable ? Contacts.filter.slice(5) : (Contacts.books.find(b => b.writable)?.key ?? "")
-    property var emails: (c.emails ?? []).length > 0 ? c.emails.map(e => Object.assign({}, e)) : [
-        {
-            value: "",
-            kinds: [],
-            pref: false
-        }
-    ]
-    property var phones: (c.phones ?? []).length > 0 ? c.phones.map(e => Object.assign({}, e)) : [
-        {
-            value: "",
-            kinds: [],
-            pref: false
-        }
-    ]
+    // The contact as it was opened: a sync meanwhile doesn't rewrite what
+    // is being typed.
+    property var c: ({})
+    property string book: ""
+    readonly property var writable: Contacts.books.filter(b => b.writable)
+    // Name and company fields most cards don't use.
+    property bool more: false
     property string error: ""
     property bool saving: false
+    property bool deleting: false
+    readonly property alias flick: flickable
 
-    function save(): void {
-        const input = {
+    Component.onCompleted: {
+        const from = contactId !== "" ? (Contacts.contact ?? {}) : {};
+        const shown = Contacts.filter.startsWith("book:") ? Contacts.filter.slice(5) : "";
+        book = from.book ?? (writable.find(b => b.key === shown) ?? writable[0])?.key ?? "";
+        const copy = l => (l ?? []).map(e => Object.assign({}, e, {
+                    kinds: (e.kinds ?? []).slice(),
+                    parts: e.parts?.slice()
+                }));
+        const start = (list, l) => {
+            list.lines = copy(l);
+            if (list.lines.length === 0 && contactId === "")
+                list.add();
+        };
+        c = from;
+        start(emails, c.emails);
+        start(phones, c.phones);
+        addresses.lines = copy(c.addresses);
+        urls.lines = copy(c.urls);
+        chats.lines = copy(c.impps);
+        related.lines = copy(c.related);
+        note.text = c.note ?? "";
+    }
+
+    // A new contact needs a name; one that came without may stay so.
+    function nameable(): bool {
+        const typed = (given.text + family.text + middle.text + nickname.text + org.text).trim() !== "";
+        const had = [c.given, c.family, c.middle, c.nickname, c.org, c.prefix, c.suffix].some(v => (v ?? "") !== "");
+        return typed || (contactId !== "" && !had);
+    }
+
+    function input(): var {
+        const filled = l => l.lines.filter(e => (e.value ?? "").trim() !== "");
+        return {
             given: given.text,
             family: family.text,
+            prefix: prefix.text,
+            middle: middle.text,
+            suffix: suffix.text,
+            nickname: nickname.text,
             org: org.text,
+            department: department.text,
             title: title.text,
-            emails: emails.filter(e => e.value.trim() !== ""),
-            phones: phones.filter(e => e.value.trim() !== ""),
-            addresses: c.addresses ?? [],
+            role: role.text,
+            emails: filled(emails),
+            phones: filled(phones),
+            addresses: addresses.lines.filter(a => (a.parts ?? []).some(p => p.trim() !== "")),
+            urls: filled(urls),
+            impps: filled(chats),
+            related: filled(related),
             birthday: birthday.text,
-            note: note.text
+            anniversary: anniversary.text,
+            note: note.text,
+            etag: c.etag ?? null
         };
+    }
+
+    function fail(e: string): void {
+        saving = false;
+        error = ({
+                conflict: "Someone changed this contact meanwhile; it was synced again: Cancel and edit it once more.",
+                read_only: "This address book is read-only.",
+                offline: "The server can't be reached; nothing was saved.",
+                bad_request: "A name or a company is needed."
+            })[e] ?? "Not saved (" + e + ").";
+    }
+
+    function save(): void {
+        const contact = input();
         saving = true;
         error = "";
         Contacts.request("save", {
             id: contactId !== "" ? contactId : null,
-            book: contactId === "" ? book : null,
-            contact: input
+            book: book,
+            contact: contact
         }, m => {
-            root.saving = false;
-            if (m.ok) {
-                Contacts.open(m.id ?? root.contactId);
-                root.done();
-            } else
-                root.error = ({
-                        conflict: "Someone changed this contact meanwhile; it was synced again: check it and save once more.",
-                        read_only: "This address book is read-only.",
-                        offline: "The server can't be reached; nothing was saved.",
-                        bad_request: "A name or a company is needed."
-                    })[m.error] ?? "Not saved (" + (m.error ?? "error") + ").";
+            if (!m.ok)
+                return root.fail(m.error ?? "error");
+            const id = m.id ?? root.contactId;
+            // A moved card takes its categories along.
+            const moved = root.contactId !== "" && root.book !== root.c.book;
+            const finish = e => {
+                root.saving = false;
+                Contacts.open(id);
+                if (e === "")
+                    root.done();
+                else
+                    root.error = "Saved, but a group could not be changed (" + e + ").";
+            };
+            if (moved)
+                finish("");
+            else
+                groups.apply(id, finish);
+        });
+    }
+
+    function remove(): void {
+        if (!deleting) {
+            deleting = true;
+            return;
+        }
+        saving = true;
+        Contacts.request("delete", {
+            id: contactId
+        }, m => {
+            if (!m.ok)
+                return root.fail(m.error ?? "error");
+            Contacts.open("");
+            root.done();
         });
     }
 
@@ -86,6 +157,7 @@ Item {
     }
 
     StyledFlickable {
+        id: flickable
         anchors.fill: parent
         anchors.margins: Look.space.xl
         contentHeight: col.height
@@ -116,7 +188,7 @@ Item {
                     Button {
                         text: root.saving ? "Saving…" : "Save"
                         size: "sm"
-                        enabled: !root.saving && (given.text + family.text + org.text).trim() !== "" && (root.contactId !== "" || root.book !== "")
+                        enabled: !root.saving && root.nameable() && root.book !== ""
                         onClicked: root.save()
                     }
                 }
@@ -128,6 +200,26 @@ Item {
                 color: Theme.error
                 wrapMode: Text.Wrap
                 text: root.error
+            }
+            Row {
+                visible: root.writable.length > 1 && root.writable.some(b => b.key === root.book)
+                spacing: Look.space.sm
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    role: "label"
+                    color: Theme.outline
+                    text: "Address book"
+                }
+                Repeater {
+                    model: root.writable
+                    Button {
+                        required property var modelData
+                        size: "sm"
+                        kind: root.book === modelData.key ? "filled" : "tonal"
+                        text: modelData.name
+                        onClicked: root.book = modelData.key
+                    }
+                }
             }
             Grid {
                 width: parent.width
@@ -154,6 +246,46 @@ Item {
                 }
                 Labeled {
                     width: (col.width - Look.space.md) / 2
+                    label: "Prefix"
+                    visible: root.more || (root.c.prefix ?? "") !== ""
+                    Field {
+                        id: prefix
+                        anchors.fill: parent
+                        text: root.c.prefix ?? ""
+                    }
+                }
+                Labeled {
+                    width: (col.width - Look.space.md) / 2
+                    label: "Middle name"
+                    visible: root.more || (root.c.middle ?? "") !== ""
+                    Field {
+                        id: middle
+                        anchors.fill: parent
+                        text: root.c.middle ?? ""
+                    }
+                }
+                Labeled {
+                    width: (col.width - Look.space.md) / 2
+                    label: "Suffix"
+                    visible: root.more || (root.c.suffix ?? "") !== ""
+                    Field {
+                        id: suffix
+                        anchors.fill: parent
+                        text: root.c.suffix ?? ""
+                    }
+                }
+                Labeled {
+                    width: (col.width - Look.space.md) / 2
+                    label: "Nickname"
+                    visible: root.more || (root.c.nickname ?? "") !== ""
+                    Field {
+                        id: nickname
+                        anchors.fill: parent
+                        text: root.c.nickname ?? ""
+                    }
+                }
+                Labeled {
+                    width: (col.width - Look.space.md) / 2
                     label: "Company"
                     Field {
                         id: org
@@ -170,82 +302,159 @@ Item {
                         text: root.c.title ?? ""
                     }
                 }
-            }
-            Repeater {
-                model: root.emails.length
                 Labeled {
-                    required property int index
-                    width: col.width
-                    label: index === 0 ? "Email" : ""
+                    width: (col.width - Look.space.md) / 2
+                    label: "Department"
+                    visible: root.more || (root.c.department ?? "") !== ""
                     Field {
+                        id: department
                         anchors.fill: parent
-                        placeholder: "name@example.org"
-                        icon: root.emails[parent.parent.index]?.pref ? "star" : ""
-                        text: root.emails[parent.parent.index]?.value ?? ""
-                        onTextChanged: root.emails[parent.parent.index].value = text
+                        text: root.c.department ?? ""
+                    }
+                }
+                Labeled {
+                    width: (col.width - Look.space.md) / 2
+                    label: "Role"
+                    visible: root.more || (root.c.role ?? "") !== ""
+                    Field {
+                        id: role
+                        anchors.fill: parent
+                        text: root.c.role ?? ""
                     }
                 }
             }
-            Repeater {
-                model: root.phones.length
-                Labeled {
-                    required property int index
-                    width: col.width
-                    label: index === 0 ? "Phone" : ""
-                    Field {
-                        anchors.fill: parent
-                        text: root.phones[parent.parent.index]?.value ?? ""
-                        onTextChanged: root.phones[parent.parent.index].value = text
-                    }
-                }
+            Button {
+                visible: !root.more
+                icon: "add"
+                text: "More name and work fields"
+                kind: "tonal"
+                size: "sm"
+                onClicked: root.more = true
             }
-            Row {
+            ContactsEditLines {
+                id: emails
+                width: col.width
+                caption: "Email"
+                placeholder: "name@example.org"
+            }
+            ContactsEditLines {
+                id: phones
+                width: col.width
+                caption: "Phone"
+                placeholder: "Number"
+            }
+            ContactsEditAddresses {
+                id: addresses
+                width: col.width
+            }
+            ContactsEditLines {
+                id: urls
+                width: col.width
+                caption: "Website"
+                placeholder: "https://"
+            }
+            ContactsEditLines {
+                id: chats
+                width: col.width
+                caption: "Chat"
+                placeholder: "xmpp:name@example.org"
+            }
+            ContactsEditLines {
+                id: related
+                width: col.width
+                caption: "Related"
+                placeholder: "Name"
+            }
+            Flow {
+                width: parent.width
                 spacing: Look.space.sm
                 Button {
                     icon: "add"
                     text: "Email"
                     kind: "tonal"
                     size: "sm"
-                    onClicked: root.emails = root.emails.concat([
-                        {
-                            value: "",
-                            kinds: [],
-                            pref: false
-                        }
-                    ])
+                    onClicked: emails.add()
                 }
                 Button {
                     icon: "add"
                     text: "Phone"
                     kind: "tonal"
                     size: "sm"
-                    onClicked: root.phones = root.phones.concat([
-                        {
-                            value: "",
-                            kinds: [],
-                            pref: false
-                        }
-                    ])
+                    onClicked: phones.add()
+                }
+                Button {
+                    icon: "add"
+                    text: "Address"
+                    kind: "tonal"
+                    size: "sm"
+                    onClicked: addresses.add()
+                }
+                Button {
+                    icon: "add"
+                    text: "Website"
+                    kind: "tonal"
+                    size: "sm"
+                    onClicked: urls.add()
+                }
+                Button {
+                    icon: "add"
+                    text: "Chat"
+                    kind: "tonal"
+                    size: "sm"
+                    onClicked: chats.add()
+                }
+                Button {
+                    icon: "add"
+                    text: "Related"
+                    kind: "tonal"
+                    size: "sm"
+                    onClicked: related.add()
                 }
             }
-            Labeled {
-                width: col.width
-                label: "Birthday"
-                Field {
-                    id: birthday
-                    anchors.fill: parent
-                    placeholder: "YYYY-MM-DD"
-                    text: root.c.birthday ?? ""
+            Grid {
+                width: parent.width
+                columns: 2
+                columnSpacing: Look.space.md
+                Labeled {
+                    width: (col.width - Look.space.md) / 2
+                    label: "Birthday"
+                    Field {
+                        id: birthday
+                        anchors.fill: parent
+                        placeholder: "YYYY-MM-DD"
+                        text: root.c.birthday ?? ""
+                    }
+                }
+                Labeled {
+                    width: (col.width - Look.space.md) / 2
+                    label: "Anniversary"
+                    Field {
+                        id: anniversary
+                        anchors.fill: parent
+                        placeholder: "YYYY-MM-DD"
+                        text: root.c.anniversary ?? ""
+                    }
                 }
             }
-            Labeled {
+            ContactsEditNote {
+                id: note
                 width: col.width
-                label: "Note"
-                Field {
-                    id: note
-                    anchors.fill: parent
-                    text: root.c.note ?? ""
-                }
+            }
+            ContactsEditGroups {
+                id: groups
+                width: col.width
+                visible: root.contactId === "" || root.book === root.c.book
+                book: root.book
+                was: root.c.groups ?? []
+            }
+            Button {
+                visible: root.contactId !== ""
+                icon: "delete"
+                text: root.deleting ? "Press again to delete" : "Delete contact"
+                kind: "tonal"
+                size: "sm"
+                enabled: !root.saving
+                onClicked: root.remove()
             }
         }
     }

@@ -76,12 +76,29 @@ const maya = {
     addresses: [
         {
             value: "Ringvägen 12, 118 60 Stockholm",
+            parts: ["", "", "Ringvägen 12", "Stockholm", "", "118 60", ""],
             kinds: ["home"],
             pref: false
         }
     ],
+    urls: [
+        {
+            value: "https://lindqvist.example",
+            kinds: ["home"],
+            pref: false
+        }
+    ],
+    impps: [],
+    related: [
+        {
+            value: "Oma Lindqvist",
+            kinds: ["parent"],
+            pref: false
+        }
+    ],
+    nickname: "Mai",
     birthday: "--03-14",
-    note: "",
+    note: "Allergic to peanuts.\nPrefers tea.",
     groups: ["cat:" + book + ":Family", "cat:" + book + ":Board games"],
     writable: true
 };

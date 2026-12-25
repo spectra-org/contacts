@@ -105,7 +105,14 @@ pub fn save(
     if name.is_empty() {
         return Err("bad_request");
     }
-    let want = people(ix, members)?;
+    // A nested group among the members stays as it is (below); only people
+    // are chosen.
+    let chosen: Vec<String> = members
+        .iter()
+        .filter(|m| !ix.get(m).is_some_and(Entry::is_group))
+        .cloned()
+        .collect();
+    let want = people(ix, &chosen)?;
     match id {
         None => {
             let book = book.ok_or("bad_request")?;
@@ -240,14 +247,19 @@ pub fn save_contact(
         .chain([input.middle.as_ref(), input.nickname.as_ref()])
         .flatten()
         .any(|s| !s.trim().is_empty());
-    if !named {
-        return Err("bad_request");
-    }
     match id {
         Some(id) => {
             let e = ix.get(id).ok_or("not_found")?;
             if !e.writable || card::kind(&e.card) == Kind::Group {
                 return Err("read_only");
+            }
+            // A card that came without a name may stay so (a picture, a
+            // number); one with a name keeps one.
+            let had = card::name(&e.card) != card::Name::default()
+                || !card::org(&e.card).0.is_empty()
+                || !card::nickname(&e.card).is_empty();
+            if !named && had {
+                return Err("bad_request");
             }
             if input.etag.is_some() && input.etag != e.etag {
                 return Err("conflict");
@@ -270,6 +282,7 @@ pub fn save_contact(
                 ],
             })
         }
+        None if !named => Err("bad_request"),
         None => Ok(vec![Write::Put {
             id: None,
             book: book.ok_or("bad_request")?.into(),

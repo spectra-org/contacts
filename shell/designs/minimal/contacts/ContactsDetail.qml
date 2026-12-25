@@ -51,7 +51,7 @@ Item {
                         visible: !Contacts.hidden && text !== ""
                         role: "body"
                         color: Theme.onSurfaceVariant
-                        text: [root.c.title, root.c.org].filter(s => s).join(" · ")
+                        text: [root.c.title, root.c.role, root.c.department, root.c.org].filter(s => s).join(" · ")
                     }
                 }
                 Row {
@@ -105,6 +105,43 @@ Item {
                         value: modelData.value
                         note: root.kinds(modelData)
                     }
+                }
+                Repeater {
+                    model: root.c.urls ?? []
+                    ContactsFact {
+                        required property var modelData
+                        key: "Website"
+                        value: modelData.value
+                        note: root.kinds(modelData)
+                    }
+                }
+                Repeater {
+                    model: root.c.impps ?? []
+                    ContactsFact {
+                        required property var modelData
+                        key: "Chat"
+                        value: modelData.value
+                        note: root.kinds(modelData)
+                    }
+                }
+                Repeater {
+                    model: root.c.related ?? []
+                    ContactsFact {
+                        required property var modelData
+                        key: "Related"
+                        value: modelData.value
+                        note: root.kinds(modelData)
+                    }
+                }
+                ContactsFact {
+                    visible: (root.c.nickname ?? "") !== ""
+                    key: "Nickname"
+                    value: root.c.nickname ?? ""
+                }
+                ContactsFact {
+                    visible: (root.c.anniversary ?? "") !== ""
+                    key: "Anniversary"
+                    value: Contacts.birthday(root.c.anniversary ?? "")
                 }
                 ContactsFact {
                     visible: (root.c.birthday ?? "") !== ""

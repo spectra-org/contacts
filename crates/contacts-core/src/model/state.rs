@@ -58,6 +58,9 @@ pub struct ContactsInfo {
     /// Every contact and group, all accounts (counts only).
     pub contacts: u32,
     pub groups: u32,
+    /// Suggested merges (C6).
+    #[serde(default)]
+    pub duplicates: u32,
     /// The accounts page's running sign-in and last test.
     pub signin: Option<super::ContactsSignIn>,
     pub check: Option<super::ContactsCheck>,

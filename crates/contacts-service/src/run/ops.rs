@@ -3,10 +3,10 @@
 //! store; then the index is rebuilt and clients told. `used` counts too.
 
 use spectra_contacts_core::config::{Account, BookRef, Synced};
-use spectra_contacts_core::model::ContactInput;
+use spectra_contacts_core::model::{ContactInput, MergeChoices};
 use spectra_rt::sync::oneshot;
 
-use super::Worker;
+use super::{Worker, duplicates};
 use crate::adapters::photos;
 use crate::domain::Index;
 use crate::domain::address;
@@ -29,6 +29,12 @@ pub enum Op {
         members: Vec<String>,
     },
     DeleteGroup(String),
+    Merge {
+        ids: Vec<String>,
+        etags: Vec<Option<String>>,
+        choices: MergeChoices,
+    },
+    NotSame(Vec<String>),
     Used(Vec<String>),
     AddAddress {
         id: String,
@@ -68,6 +74,10 @@ impl Worker {
             let now = (self.deps.clock)();
             self.db.used_add(a, now).map_err(|_| "store".to_string())?;
             self.reload();
+            return Ok(None);
+        }
+        if let Op::NotSame(ids) = &op {
+            self.not_same(ids)?;
             return Ok(None);
         }
         // The picked picture first: a bad file writes nothing.
@@ -135,7 +145,22 @@ impl Worker {
                 )
             }
             Op::DeleteGroup(id) => (book_of(id), edit::delete(&ix, id)),
-            Op::Used(_) => unreachable!(),
+            Op::Merge {
+                ids,
+                etags,
+                choices,
+            } => {
+                let writes = duplicates::checked(&ix, ids, etags, choices);
+                if writes.is_ok() {
+                    self.keep_originals(&ix, ids)?;
+                }
+                let book = match writes.as_deref() {
+                    Ok([Write::Put { book, .. }, ..]) => Some(book.clone()),
+                    _ => None,
+                };
+                (book, writes)
+            }
+            Op::Used(_) | Op::NotSame(_) => unreachable!(),
         };
         let mut writes = writes.map_err(str::to_string)?;
         if let (Some(jpeg), Some(Write::Put { card, .. })) = (&photo, writes.first_mut()) {
@@ -164,8 +189,11 @@ impl Worker {
                 books.push(at.clone());
             }
             match sent {
-                // A move answers with the new card's id, not the old one's.
-                Ok(id) if n == 0 || !matches!(op, Op::Save { .. }) => out = Ok(id),
+                // A move answers with the new card's id, a merge with the
+                // kept one's: the first write.
+                Ok(id) if n == 0 || !matches!(op, Op::Save { .. } | Op::Merge { .. }) => {
+                    out = Ok(id)
+                }
                 Ok(_) => {}
                 Err(e) => {
                     out = Err(e);

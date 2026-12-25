@@ -2,6 +2,7 @@
 //! SQLite, the photos' thumbnails.
 
 pub mod carddav;
+pub mod merged;
 pub mod photos;
 pub mod portal;
 pub mod sqlite;

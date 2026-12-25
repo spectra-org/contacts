@@ -7,7 +7,7 @@ fn card(book: &str, file: &str, fn_: &str, rest: &str) -> Entry {
 }
 
 fn found(entries: Vec<Entry>) -> Vec<(Vec<String>, Vec<Reason>)> {
-    find(&Index::new(entries))
+    find(&Index::new(entries), &Default::default())
         .into_iter()
         .map(|s| {
             let mut ids: Vec<String> = s
@@ -107,4 +107,14 @@ fn two_country_codes_are_two_numbers() {
         ])
         .is_empty()
     );
+}
+
+#[test]
+fn not_the_same_stays_answered() {
+    let ix = Index::new(vec![
+        card("a/one", "1", "Ana Weiss", ""),
+        card("b/two", "2", "Ana Weiss", ""),
+    ]);
+    let no = [pair(&ix.entries[0], &ix.entries[1])].into_iter().collect();
+    assert!(find(&ix, &no).is_empty());
 }

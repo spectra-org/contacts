@@ -40,6 +40,8 @@ pub struct Opts {
     pub deps: Box<dyn Fn() -> crate::Deps + Send>,
     pub source: Box<dyn Fn() -> Source + Send>,
     pub chooser: Arc<dyn crate::ports::Chooser>,
+    /// How long a merge waits, so it can be undone.
+    pub undo: Duration,
     /// The state dir (the store, the accounts).
     pub dir: PathBuf,
     pub shutdown: Pin<Box<dyn Future<Output = ()>>>,
@@ -160,6 +162,7 @@ pub async fn serve(mut o: Opts) -> anyhow::Result<()> {
             exe: me.exe,
             features: protocol::FEATURES.iter().map(|f| f.to_string()).collect(),
         }),
+        undo: o.undo,
         clients: Default::default(),
         closing: Default::default(),
     });

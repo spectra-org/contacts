@@ -2,7 +2,7 @@
 //! compatible names, so a family's landline does not count) or the same
 //! name. Only suggests; nothing here changes a card.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use super::card;
 use super::index::{Entry, Index, fold};
@@ -52,6 +52,11 @@ fn same_number(a: &Number, b: &Number) -> bool {
             .strip_suffix(n.as_str())
             .is_some_and(|code| (1..=3).contains(&code.len())),
     }
+}
+
+/// Whether two numbers, as written, are one.
+pub fn same_phone(a: &str, b: &str) -> bool {
+    matches!((number(a), number(b)), (Some(a), Some(b)) if same_number(&a, &b))
 }
 
 /// What a card is compared by.
@@ -121,9 +126,21 @@ fn root(parent: &mut [usize], mut i: usize) -> usize {
     i
 }
 
+/// How a card is named in a "not the same" pair: its UID, so a sync or a
+/// restored file keeps the answer.
+fn key(e: &Entry) -> String {
+    let uid = e.card.uid();
+    if uid.is_empty() { e.id.clone() } else { uid }
+}
+
+pub fn pair(a: &Entry, b: &Entry) -> (String, String) {
+    let (a, b) = (key(a), key(b));
+    if a <= b { (a, b) } else { (b, a) }
+}
+
 /// Every set of cards that look like one person; a card is in one at most.
 /// Group cards and read-only ones take no part.
-pub fn find(ix: &Index) -> Vec<Suggestion> {
+pub fn find(ix: &Index, not_same: &HashSet<(String, String)>) -> Vec<Suggestion> {
     let cards: Vec<Keys> = ix.people().filter(|e| e.writable).map(Keys::new).collect();
 
     // Only cards sharing an address, a number's end or the name are compared.
@@ -148,7 +165,8 @@ pub fn find(ix: &Index) -> Vec<Suggestion> {
         for (n, &i) in b.iter().enumerate() {
             for &j in &b[n + 1..] {
                 let r = reasons(&cards[i], &cards[j]);
-                if i != j && !r.is_empty() {
+                let dismissed = not_same.contains(&pair(cards[i].entry, cards[j].entry));
+                if i != j && !r.is_empty() && !dismissed {
                     let (x, y) = (root(&mut parent, i), root(&mut parent, j));
                     parent[x.max(y)] = x.min(y);
                     links.push((i, r));

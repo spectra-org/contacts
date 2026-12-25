@@ -58,6 +58,7 @@ impl Worker {
             accounts,
             contacts: ix.people().count() as u32,
             groups: groups.len() as u32,
+            duplicates: self.data.duplicates().len() as u32,
             signin: None,
             check: None,
         }

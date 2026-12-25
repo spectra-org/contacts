@@ -4,8 +4,10 @@
 
 mod accounts;
 mod data;
+mod merge;
 mod state;
 
 pub use accounts::*;
 pub use data::*;
+pub use merge::*;
 pub use state::*;

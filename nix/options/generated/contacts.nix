@@ -22,6 +22,7 @@ let
 in
 {
   accounts = o.opt { type = (t.listOf d.Account); description = "Accounts the config declares (optional): shown \"managed by config\"."; rust = [ ]; };
+  duplicates = o.opt { type = t.bool; description = "Suggest cards that look like one person (the window's Duplicates\npage); merging is always your press."; rust = true; };
   enable = o.opt { type = t.bool; description = "Use the contacts app (on where it is installed unless set)."; rust = false; };
   decorations = o.opt { type = d.Decorations; description = "The window's title bar and buttons (`auto`: its own buttons on a\nfloating desktop, none on a tiling one)."; rust = "auto"; };
   default_book = o.opt { type = t.str; description = "Where a new contact goes when the one adding it names no book (Mail's\nAdd to contacts): a book by name, id, `<account>/<id>` or address,\nlike `hide_books`; empty or none writable: the first writable book\nof the first account."; rust = ""; };

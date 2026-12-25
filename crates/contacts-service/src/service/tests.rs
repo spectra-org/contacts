@@ -16,6 +16,7 @@ use crate::secret::FakeStore;
 use spectra_dav::fake::BASE;
 
 mod delete;
+mod merge;
 mod photo;
 
 const T0: u64 = 1_795_176_000;
@@ -104,6 +105,7 @@ pub fn harness(
         dir: t.path().join("state"),
         shutdown: Box::pin(std::future::pending()),
         chooser: Arc::new(Picks),
+        undo: Duration::from_millis(400),
     };
     (sock, o, dav)
 }

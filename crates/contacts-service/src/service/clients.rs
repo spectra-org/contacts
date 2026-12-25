@@ -2,11 +2,12 @@
 //! every change, `changed` when contacts or groups moved, and the answers
 //! to its requests (reads from the index, writes through the loop).
 
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 
-use spectra_contacts_core::model::ContactsInfo;
+use spectra_contacts_core::model::{ContactsInfo, MergeChoices};
 use spectra_contacts_core::protocol::{ClientMsg, ServerMsg, line};
 use spectra_rt::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, NextLine};
 use spectra_rt::net::{UnixListener, UnixStream};
@@ -14,9 +15,10 @@ use spectra_rt::sync::broadcast::error::RecvError;
 use spectra_rt::sync::mpsc::{self, UnboundedSender};
 use spectra_rt::sync::{oneshot, watch};
 
+use crate::domain::merge;
 use crate::hub::{Bus, Event};
 use crate::ports::{Chooser, Chosen};
-use crate::run::{Data, Op, Request};
+use crate::run::{Data, Op, Request, checked};
 
 pub enum Control {
     Host(bool),
@@ -34,6 +36,8 @@ pub struct Ctx {
     pub control: UnboundedSender<Control>,
     pub accounts: crate::accounts::Handle,
     pub hello: String,
+    /// How long a merge can be undone before it is written.
+    pub undo: Duration,
     pub clients: AtomicUsize,
     pub closing: AtomicBool,
 }
@@ -59,40 +63,80 @@ fn state(i: &ContactsInfo) -> String {
 
 /// A write through the loop; its answer comes back as `saved`.
 fn write(ctx: &Ctx, out: &UnboundedSender<ServerMsg>, req: String, op: Op) {
+    send_write(&ctx.ops, out, req, op);
+}
+
+fn saved(req: String, r: Result<Option<String>, String>) -> ServerMsg {
+    match r {
+        Ok(id) => ServerMsg::Saved {
+            req,
+            ok: true,
+            id,
+            error: None,
+        },
+        Err(e) => ServerMsg::Saved {
+            req,
+            ok: false,
+            id: None,
+            error: Some(e),
+        },
+    }
+}
+
+fn send_write(
+    ops: &UnboundedSender<Request>,
+    out: &UnboundedSender<ServerMsg>,
+    req: String,
+    op: Op,
+) {
     let (tx, rx) = oneshot::channel();
-    if ctx
-        .ops
+    if ops
         .send(Request {
             op,
             reply: Some(tx),
         })
         .is_err()
     {
-        let _ = out.send(ServerMsg::Saved {
-            req,
-            ok: false,
-            id: None,
-            error: Some("stopping".into()),
-        });
+        let _ = out.send(saved(req, Err("stopping".into())));
         return;
     }
     let out = out.clone();
     spectra_rt::spawn(async move {
         let r = rx.await.unwrap_or_else(|_| Err("stopping".into()));
-        let _ = out.send(match r {
-            Ok(id) => ServerMsg::Saved {
-                req,
-                ok: true,
-                id,
-                error: None,
-            },
-            Err(e) => ServerMsg::Saved {
-                req,
-                ok: false,
-                id: None,
-                error: Some(e),
-            },
-        });
+        let _ = out.send(saved(req, r));
+    });
+}
+
+/// A connection's merges still in their undo window, by `req`; set: either
+/// undone or being written.
+type Pending = HashMap<String, Arc<AtomicBool>>;
+
+/// Checks the merge now (a refusal is said at once), writes it after the
+/// undo window. A client that leaves meanwhile does not stop it.
+fn merge(
+    ctx: &Ctx,
+    out: &UnboundedSender<ServerMsg>,
+    pending: &mut Pending,
+    req: String,
+    (ids, etags, choices): (Vec<String>, Vec<Option<String>>, MergeChoices),
+) {
+    if let Err(e) = checked(&ctx.data.index(), &ids, &etags, &choices) {
+        let _ = out.send(saved(req, Err(e.into())));
+        return;
+    }
+    let done = Arc::new(AtomicBool::new(false));
+    pending.insert(req.clone(), done.clone());
+    let (ops, out, wait) = (ctx.ops.clone(), out.clone(), ctx.undo);
+    spectra_rt::spawn(async move {
+        spectra_rt::time::sleep(wait).await;
+        if !done.swap(true, Ordering::SeqCst) {
+            let op = Op::Merge {
+                ids,
+                etags,
+                choices,
+            };
+            send_write(&ops, &out, req, op);
+        }
     });
 }
 
@@ -117,7 +161,7 @@ fn pick(ctx: &Ctx, out: &UnboundedSender<ServerMsg>, req: String) {
     });
 }
 
-fn on_line(l: &str, ctx: &Ctx, out: &UnboundedSender<ServerMsg>) {
+fn on_line(l: &str, ctx: &Ctx, out: &UnboundedSender<ServerMsg>, pending: &mut Pending) {
     let m = match serde_json::from_str::<ClientMsg>(l) {
         Ok(m) => m,
         Err(_) => {
@@ -197,6 +241,41 @@ fn on_line(l: &str, ctx: &Ctx, out: &UnboundedSender<ServerMsg>) {
             contact,
         } => write(ctx, out, req, Op::Save { id, book, contact }),
         ClientMsg::Delete { req, id } => write(ctx, out, req, Op::Delete(id)),
+        ClientMsg::Duplicates { req } => send(ServerMsg::Duplicates {
+            req,
+            items: ctx.data.duplicates().to_vec(),
+        }),
+        ClientMsg::MergePreview { req, ids } => {
+            let (preview, error) = match merge::preview(&ix(), &ids) {
+                Ok(p) => (Some(Box::new(p)), None),
+                Err(e) => (None, Some(e.to_string())),
+            };
+            send(ServerMsg::MergePreview {
+                req,
+                preview,
+                error,
+            })
+        }
+        ClientMsg::Merge {
+            req,
+            ids,
+            etags,
+            choices,
+        } => self::merge(ctx, out, pending, req, (ids, etags, choices)),
+        ClientMsg::UndoMerge { req, merge } => {
+            let undone = pending
+                .remove(&merge)
+                .is_some_and(|done| !done.swap(true, Ordering::SeqCst));
+            send(saved(
+                req,
+                if undone {
+                    Ok(None)
+                } else {
+                    Err("too_late".into())
+                },
+            ))
+        }
+        ClientMsg::NotSame { req, ids } => write(ctx, out, req, Op::NotSame(ids)),
         ClientMsg::PickPhoto { req } => pick(ctx, out, req),
         ClientMsg::SaveGroup {
             req,
@@ -240,6 +319,7 @@ async fn client(s: UnixStream, ctx: Arc<Ctx>) {
     let mut bye = ctx.bye.clone();
     let mut bus = ctx.bus.subscribe();
     let (out_tx, mut out_rx) = mpsc::unbounded_channel::<ServerMsg>();
+    let mut pending = Pending::new();
     let first = format!("{}{}", ctx.hello, state(&st.borrow_and_update()));
     if w.write_all(first.as_bytes()).await.is_ok() {
         loop {
@@ -247,7 +327,7 @@ async fn client(s: UnixStream, ctx: Arc<Ctx>) {
                 l = lines.next_line() => match l {
                     Ok(Some(l)) => {
                         if !l.trim().is_empty() {
-                            on_line(&l, &ctx, &out_tx);
+                            on_line(&l, &ctx, &out_tx, &mut pending);
                         }
                         continue;
                     }

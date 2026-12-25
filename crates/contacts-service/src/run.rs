@@ -3,6 +3,7 @@
 //! clients read (`Data`) and runs the writes clients ask for, one at a time.
 //! Restarted by the service when the config or the accounts change.
 
+mod duplicates;
 mod info;
 mod ops;
 mod photos;
@@ -13,11 +14,12 @@ use std::sync::{Arc, RwLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use spectra_contacts_core::config::{Account, Config};
-use spectra_contacts_core::model::ContactsAccountInfo;
+use spectra_contacts_core::model::{ContactsAccountInfo, Duplicate};
 use spectra_rt::sync::broadcast::error::RecvError;
 use spectra_rt::sync::{Mutex, mpsc};
 
 use crate::adapters::carddav::CardDav;
+use crate::adapters::merged::{self, Pairs};
 use crate::adapters::photos::Photos;
 use crate::adapters::sqlite::{BookRow, Db};
 use crate::domain::Index;
@@ -27,6 +29,7 @@ use crate::ports::DavError;
 use crate::secret::{PasswordError, SecretStore, password};
 use crate::sync::SyncError;
 
+pub use duplicates::checked;
 pub use ops::{Op, Reply, Request};
 
 pub type Clock = Arc<dyn Fn() -> u64 + Send + Sync>;
@@ -50,11 +53,19 @@ pub fn system_clock() -> Clock {
 pub struct Data {
     pub index: RwLock<Arc<Index>>,
     pub used: RwLock<Arc<HashMap<String, u32>>>,
+    pub duplicates: RwLock<Arc<Vec<Duplicate>>>,
 }
 
 impl Data {
     pub fn index(&self) -> Arc<Index> {
         self.index.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    pub fn duplicates(&self) -> Arc<Vec<Duplicate>> {
+        self.duplicates
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
     }
 
     pub fn used(&self) -> Arc<HashMap<String, u32>> {
@@ -82,6 +93,9 @@ pub(crate) struct Worker {
     pub failed_photos: HashSet<String>,
     /// The books the config hides, per the last sync (listed, not synced).
     pub hidden: Vec<BookRow>,
+    /// The state dir (the merge's originals, the "not the same" answers).
+    pub dir: PathBuf,
+    pub not_same: Pairs,
 }
 
 impl Worker {
@@ -122,6 +136,12 @@ impl Worker {
         });
         self.attach_photos(&mut entries);
         let ix = Index::new(entries);
+        let duplicates = self.suggestions(&ix);
+        *self
+            .data
+            .duplicates
+            .write()
+            .unwrap_or_else(|e| e.into_inner()) = Arc::new(duplicates);
         *self.data.index.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(ix);
         let used = self.db.used().unwrap_or_default();
         *self.data.used.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(used);
@@ -227,6 +247,8 @@ pub async fn run(
         photos: Photos::new(dir.join("photos")),
         failed_photos: HashSet::new(),
         hidden: Vec::new(),
+        not_same: merged::dismissed(&dir),
+        dir,
     };
     w.reload();
     if !w.cfg.enable {

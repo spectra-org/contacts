@@ -31,6 +31,7 @@ async fn serve() -> anyhow::Result<()> {
         .ok_or_else(|| anyhow::anyhow!("HOME is unset; set XDG_STATE_HOME"))?;
     service::serve(service::Opts {
         chooser: std::sync::Arc::new(spectra_contacts::adapters::portal::Portal),
+        undo: std::time::Duration::from_secs(6),
         socket: cli::socket()?,
         deps: Box::new(move || spectra_contacts::Deps {
             transport: system_transport(),

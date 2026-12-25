@@ -103,7 +103,9 @@ fn lookups_and_features() {
         features: FEATURES.iter().map(|f| f.to_string()).collect(),
     });
     assert!(
-        h.contains(r#""features":["lookup","add_address","remove_address","default_book"]"#),
+        h.contains(
+            r#""features":["lookup","add_address","remove_address","default_book","duplicates"]"#
+        ),
         "{h}"
     );
     // An older Contacts' hello reads as one without features.

@@ -8,6 +8,7 @@ pub mod duplicates;
 pub mod groups;
 pub mod index;
 pub mod lookup;
+pub mod merge;
 pub mod photo;
 pub mod vcard;
 

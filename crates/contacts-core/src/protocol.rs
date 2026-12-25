@@ -6,8 +6,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::model::{
-    Completion, Contact, ContactInput, ContactRow, ContactsAccountForm, ContactsInfo, Expanded,
-    Found, Group,
+    Completion, Contact, ContactInput, ContactRow, ContactsAccountForm, ContactsInfo, Duplicate,
+    Expanded, Found, Group, MergeChoices, MergePreview,
 };
 
 /// Bumped on any change a peer of another version could misread.
@@ -16,7 +16,13 @@ pub const VERSION: u32 = 1;
 /// What this service answers beyond version 1's first set (C3), in its
 /// `hello`: a client asks only for what is listed, so an older service is
 /// "not offered", never an error.
-pub const FEATURES: &[&str] = &["lookup", "add_address", "remove_address", "default_book"];
+pub const FEATURES: &[&str] = &[
+    "lookup",
+    "add_address",
+    "remove_address",
+    "default_book",
+    "duplicates",
+];
 
 /// At most this many addresses in one `lookup`.
 pub const LOOKUP_MAX: usize = 200;
@@ -134,6 +140,43 @@ pub enum ClientMsg {
         req: String,
         id: String,
     },
+    /// Cards that look like one person (C6); reply `duplicates`.
+    Duplicates {
+        #[serde(default)]
+        req: String,
+    },
+    /// What merging these would give; reply `merge_preview`.
+    MergePreview {
+        #[serde(default)]
+        req: String,
+        ids: Vec<String>,
+    },
+    /// Merge them, after the undo window: reply `saved` once written (or
+    /// refused at once). `etags` as previewed: a card changed since is a
+    /// `conflict`.
+    Merge {
+        #[serde(default)]
+        req: String,
+        ids: Vec<String>,
+        #[serde(default)]
+        etags: Vec<Option<String>>,
+        #[serde(default)]
+        choices: MergeChoices,
+    },
+    /// Cancel the `merge` whose `req` is `merge`, while nothing is written;
+    /// reply `saved` (`too_late` when it is).
+    UndoMerge {
+        #[serde(default)]
+        req: String,
+        merge: String,
+    },
+    /// These are different people: never suggest them together again;
+    /// reply `saved`.
+    NotSame {
+        #[serde(default)]
+        req: String,
+        ids: Vec<String>,
+    },
     /// The desktop's file chooser for a picture; reply `picked`.
     PickPhoto {
         #[serde(default)]
@@ -237,6 +280,16 @@ pub enum ServerMsg {
     Found {
         req: String,
         items: Vec<Found>,
+    },
+    Duplicates {
+        req: String,
+        items: Vec<Duplicate>,
+    },
+    MergePreview {
+        req: String,
+        preview: Option<Box<MergePreview>>,
+        #[serde(default)]
+        error: Option<String>,
     },
     /// A write's answer: `id` the saved one; `error` a kind (`conflict`,
     /// `read_only`, `offline`, `not_found`, `bad_request`, …).

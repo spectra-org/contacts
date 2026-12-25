@@ -136,6 +136,9 @@ pub struct Config {
     /// like `hide_books`; empty or none writable: the first writable book
     /// of the first account.
     pub default_book: String,
+    /// Suggest cards that look like one person (the window's Duplicates
+    /// page); merging is always your press.
+    pub duplicates: bool,
     /// What the window shows while a screen is shared.
     pub sharing: Sharing,
     /// The window's title bar and buttons (`auto`: its own buttons on a
@@ -155,6 +158,7 @@ impl Default for Config {
             system_address_book: false,
             hide_books: Vec::new(),
             default_book: String::new(),
+            duplicates: true,
             sharing: Sharing::Initials,
             decorations: Decorations::Auto,
             accounts: Vec::new(),

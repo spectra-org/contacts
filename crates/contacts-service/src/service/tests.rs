@@ -15,6 +15,7 @@ use crate::adapters::carddav::tests::nextcloud;
 use crate::secret::FakeStore;
 use spectra_dav::fake::BASE;
 
+mod delete;
 mod photo;
 
 const T0: u64 = 1_795_176_000;

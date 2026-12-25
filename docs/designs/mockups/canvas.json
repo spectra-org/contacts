@@ -2,6 +2,14 @@
     "v": 3,
     "attachments": {},
     "boards": {
+        "ContactsMerge.dc.html": {
+            "x": 8320,
+            "y": 0,
+            "w": 1440,
+            "h": 6300,
+            "page": "contacts",
+            "title": "Merging duplicates: DU1 sidebar and review page (recommended), DU2, DU3; MG1 one card (recommended), MG2, MG3; undo"
+        },
         "ContactsPhoto.dc.html": {
             "x": 6080,
             "y": 0,
@@ -51,6 +59,6 @@
             "title": "List and sources: CL1a quiet second line with photos (recommended), CL1b a no-email icon, CL1c one line; CS1a hidden by config, one-source look (recommended), CS1b a switch per book"
         }
     },
-    "order": ["ContactsWindow.dc.html", "ContactsCompose.dc.html", "ContactsAccounts.dc.html", "ContactsList.dc.html", "ContactsPhoto.dc.html", "ContactsFields.dc.html"],
+    "order": ["ContactsWindow.dc.html", "ContactsCompose.dc.html", "ContactsAccounts.dc.html", "ContactsList.dc.html", "ContactsPhoto.dc.html", "ContactsFields.dc.html", "ContactsMerge.dc.html"],
     "pages": [{ "id": "contacts", "name": "Contacts" }]
 }

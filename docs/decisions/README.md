@@ -9,6 +9,7 @@ Decisions that concern Contacts only, numbered C1, C2, …; the project's shared
 | C3 | [What Mail's contact card asks: `features` in the hello, `lookup`, `add_address` and `remove_address`, the `default_book` for a new contact, `app --contact <id>`](C3-mail-contact-card.md) | accepted (M19: CR1, CC1, CA1) |
 | C4 | [The picture is editable: pick or drop a file, cut to a square of 512 px at most, under 90 KB, written in the card's vCard version](C4-contact-photo.md) | accepted (look PE1 inferred) |
 | C5 | [Everything shown can be edited (all name, work and contact fields, labels, groups, moving and deleting); a save writes only what changed](C5-edit-every-field.md) | accepted (look EF1 inferred) |
+| C6 | [Duplicates: detected by email, number and name; merged only on your press; a 6 s undo](C6-merge-duplicates.md) | proposed: DU, MG picks open |
 
 ## Questions for you
 C2: CL1a, CL1b or CL1c; CS1a or CS1b; the system address book hidden by default? C1's **Open** lists the later ones.

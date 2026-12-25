@@ -4,6 +4,7 @@
 pub mod address;
 pub mod card;
 pub mod complete;
+pub mod duplicates;
 pub mod groups;
 pub mod index;
 pub mod lookup;

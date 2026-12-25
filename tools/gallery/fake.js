@@ -178,3 +178,72 @@ function info(extra) {
         ]
     }, extra ?? {});
 }
+function card(file, name, key) {
+    return {
+        id: (key || book) + "/" + file,
+        name: name,
+        book: key || book,
+        photo: "",
+        etag: '"1"'
+    };
+}
+const duplicates = [
+    {
+        ids: [book + "/maya.vcf", book + "/maya-l.vcf"],
+        reasons: ["email"],
+        cards: [card("maya.vcf", "Maya Lindqvist"), card("maya-l.vcf", "Maya L.")]
+    },
+    {
+        ids: [book + "/tomas.vcf", book + "/rivera.vcf"],
+        reasons: ["name"],
+        cards: [card("tomas.vcf", "Tomás Rivera"), card("rivera.vcf", "Rivera Tomas")]
+    },
+    {
+        ids: [book + "/hannah.vcf", book + "/h.vcf"],
+        reasons: ["phone"],
+        cards: [card("hannah.vcf", "Hannah Cole"), card("h.vcf", "Hannah")]
+    }
+];
+const preview = {
+    keep: book + "/maya.vcf",
+    name: "Maya Lindqvist",
+    cards: duplicates[0].cards,
+    fields: [
+        {
+            key: "name",
+            label: "Name",
+            chosen: book + "/maya.vcf",
+            options: [
+                {
+                    from: book + "/maya.vcf",
+                    value: "Maya Lindqvist"
+                },
+                {
+                    from: book + "/maya-l.vcf",
+                    value: "Maya L."
+                }
+            ]
+        },
+        {
+            key: "title",
+            label: "Job title",
+            chosen: book + "/maya.vcf",
+            options: [
+                {
+                    from: book + "/maya.vcf",
+                    value: "Product designer"
+                },
+                {
+                    from: book + "/maya-l.vcf",
+                    value: "Designer"
+                }
+            ]
+        }
+    ],
+    items: [["EMAIL", "Email", "maya.lindqvist@example.net", 2], ["EMAIL", "Email", "maya@northwind.example", 1], ["TEL", "Phone", "+46 70 555 01 93", 2], ["CATEGORIES", "Group", "Family", 1]].map(i => ({
+                key: i[0] + ":" + i[2],
+                label: i[1],
+                value: i[2],
+                from: duplicates[0].ids.slice(0, i[3])
+            }))
+};

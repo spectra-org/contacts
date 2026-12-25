@@ -1,4 +1,5 @@
 singleton Contacts Contacts.qml
+singleton ContactsMerge ContactsMerge.qml
 singleton ContactsLink ContactsLink.qml
 singleton ContactsApp ContactsApp.qml
 singleton ContactsAccounts ContactsAccounts.qml

@@ -26,6 +26,7 @@ Item {
     property string error: ""
     property bool saving: false
     property bool deleting: false
+    property string deleteError: ""
     readonly property alias flick: flickable
 
     Component.onCompleted: {
@@ -132,11 +133,17 @@ Item {
             return;
         }
         saving = true;
+        deleteError = "";
         Contacts.request("delete", {
             id: contactId
         }, m => {
-            if (!m.ok)
-                return root.fail(m.error ?? "error");
+            if (!m.ok) {
+                root.saving = false;
+                root.deleting = false;
+                root.deleteError = Contacts.refusal(m.error ?? "error");
+                Qt.callLater(() => flickable.contentY = Math.max(0, flickable.contentHeight - flickable.height));
+                return;
+            }
             Contacts.open("");
             root.done();
         });
@@ -464,6 +471,14 @@ Item {
                 size: "sm"
                 enabled: !root.saving
                 onClicked: root.remove()
+            }
+            Label {
+                visible: root.deleteError !== ""
+                width: parent.width
+                role: "label"
+                color: Theme.error
+                wrapMode: Text.Wrap
+                text: root.deleteError
             }
         }
     }

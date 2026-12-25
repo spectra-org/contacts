@@ -13,7 +13,7 @@ use super::vcard::{Card, escape};
 mod lines;
 
 /// The cards of `ids`, the one that stays first: the one with more on it,
-/// then the newer `REV`.
+/// then the newer `REV`, then the one in more groups.
 fn cards<'a>(ix: &'a Index, ids: &[String]) -> Result<Vec<&'a Entry>, Refused> {
     let mut out: Vec<&Entry> = Vec::new();
     for id in ids {
@@ -38,7 +38,8 @@ fn cards<'a>(ix: &'a Index, ids: &[String]) -> Result<Vec<&'a Entry>, Refused> {
             .iter()
             .filter(|p| !["VERSION", "UID", "REV", "PRODID"].contains(&p.name.as_str()))
             .count();
-        (n, e.card.text("REV").unwrap_or_default())
+        let groups = e.card.list("CATEGORIES").len();
+        (n, e.card.text("REV").unwrap_or_default(), groups)
     };
     let keep = (1..out.len()).fold(0, |best, i| {
         if weight(out[i]) > weight(out[best]) {

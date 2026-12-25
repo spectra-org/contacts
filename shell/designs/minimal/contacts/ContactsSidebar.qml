@@ -115,6 +115,17 @@ Rectangle {
                 key: "all"
                 count: String(Contacts.info.contacts ?? 0)
             }
+            Row_ {
+                visible: (Contacts.info.duplicates ?? 0) > 0 || side.host?.page === "duplicates"
+                icon: "merge_type"
+                label: "Duplicates"
+                count: String(Contacts.info.duplicates ?? 0)
+                selected: side.host?.page === "duplicates"
+                onClicked: {
+                    side.host.editing = false;
+                    side.host.page = "duplicates";
+                }
+            }
             StableKeys {
                 id: accountKeys
                 source: Contacts.oneSource ? [] : (Contacts.info.accounts ?? []).map(a => a.name)

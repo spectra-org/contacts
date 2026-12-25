@@ -1,5 +1,6 @@
 ContactsAvatar ContactsAvatar.qml
 ContactsDetail ContactsDetail.qml
+ContactsDuplicates ContactsDuplicates.qml
 ContactsEditAddresses ContactsEditAddresses.qml
 ContactsEditGroups ContactsEditGroups.qml
 ContactsEditLines ContactsEditLines.qml
@@ -9,6 +10,9 @@ ContactsFact ContactsFact.qml
 ContactsGroupDetail ContactsGroupDetail.qml
 ContactsGroupEdit ContactsGroupEdit.qml
 ContactsList ContactsList.qml
+ContactsMergeChoice ContactsMergeChoice.qml
+ContactsMergeDialog ContactsMergeDialog.qml
+ContactsMergeToast ContactsMergeToast.qml
 ContactsPhotoEdit ContactsPhotoEdit.qml
 ContactsSidebar ContactsSidebar.qml
 ContactsView ContactsView.qml

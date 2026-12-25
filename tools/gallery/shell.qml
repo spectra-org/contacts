@@ -14,7 +14,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["ContactsWindow", "ContactsOneSource", "ContactsGroup", "ContactsEdit", "ContactsEditMore", "ContactsEditEnd", "ContactsNew", "ContactsSharing", "ContactsEmpty", "ContactsAccounts", "ContactsAccountAdd", "ContactsWindowControls", "ContactsEditControls", "ContactsAccountsControls"]
+    readonly property var all: ["ContactsWindow", "ContactsOneSource", "ContactsGroup", "ContactsEdit", "ContactsEditMore", "ContactsEditEnd", "ContactsNew", "ContactsSharing", "ContactsEmpty", "ContactsDuplicates", "ContactsMerge", "ContactsMerging", "ContactsMergeRefused", "ContactsAccounts", "ContactsAccountAdd", "ContactsWindowControls", "ContactsEditControls", "ContactsAccountsControls"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -52,6 +52,9 @@ ShellRoot {
         const v = view.item;
         v.page = "";
         v.editing = false;
+        ContactsMerge.close();
+        ContactsMerge.pending = null;
+        ContactsMerge.failed = null;
         Contacts.filter = "all";
         Contacts.selected = "";
         let d = data(Fake.info(), Fake.rows);
@@ -89,13 +92,37 @@ ShellRoot {
             }), []);
             d.groups = [];
             break;
+        case "ContactsDuplicates":
+        case "ContactsMerge":
+        case "ContactsMergeRefused":
+            v.page = "duplicates";
+            break;
+        case "ContactsMerging":
+            Contacts.selected = "cloud/contacts/maya.vcf";
+            break;
         case "ContactsAccounts":
         case "ContactsAccountAdd":
             v.page = "accounts";
             break;
         }
+        d.info.duplicates = 3;
+        d.duplicates = Fake.duplicates;
+        d.preview = Fake.preview;
         Contacts.fake = d;
         Contacts.refresh();
+        if (name === "ContactsMerge")
+            ContactsMerge.open(Fake.duplicates[0].ids);
+        if (name === "ContactsMerging")
+            ContactsMerge.pending = {
+                req: "",
+                ids: Fake.duplicates[0].ids,
+                name: "Maya Lindqvist"
+            };
+        if (name === "ContactsMergeRefused")
+            ContactsMerge.failed = {
+                ids: Fake.duplicates[0].ids,
+                text: ContactsMerge.explain("conflict")
+            };
         if (name.startsWith("ContactsEdit"))
             v.edit();
         if (name === "ContactsEditMore" || name === "ContactsEditEnd") {

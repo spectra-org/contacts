@@ -6,6 +6,7 @@ CardDAV address books on the Linux desktop. Experimental.
 
 - Contacts and groups from Nextcloud or any CardDAV server, kept in sync.
 - A window to view and edit them, with photos you can set or remove.
+- Duplicates: cards that look like one person are suggested; you merge them (with Undo), nothing is lost.
 - Understands all three group formats: Nextcloud categories, vCard 4 groups and Apple's.
 - [Spectra Mail](https://github.com/spectra-org/mail) completes addresses and writes to whole groups from it.
 - Shows only initials while you share your screen.

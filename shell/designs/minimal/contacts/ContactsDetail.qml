@@ -16,6 +16,39 @@ Item {
     readonly property var c: Contacts.contact ?? ({})
     signal edit
 
+    // Delete asks for a second press; a refusal is said under the button.
+    property bool deleting: false
+    property bool sending: false
+    property string error: ""
+    readonly property string shownId: c.id ?? ""
+    onShownIdChanged: {
+        deleting = false;
+        sending = false;
+        error = "";
+    }
+
+    function remove(): void {
+        if (!deleting) {
+            deleting = true;
+            return;
+        }
+        const id = shownId;
+        sending = true;
+        error = "";
+        Contacts.request("delete", {
+            id: id
+        }, m => {
+            if (m.ok) {
+                if (Contacts.selected === id)
+                    Contacts.open("");
+            } else if (root.shownId === id) {
+                root.sending = false;
+                root.deleting = false;
+                root.error = Contacts.refusal(m.error ?? "error");
+            }
+        });
+    }
+
     function kinds(l: var): string {
         return (l.kinds ?? []).concat(l.pref ? ["preferred"] : []).join(", ");
     }
@@ -164,6 +197,23 @@ Item {
                     value: Contacts.books.find(b => b.key === root.c.book)?.name ?? root.c.book ?? ""
                     note: root.c.writable ? "" : "read-only"
                 }
+            }
+            Button {
+                visible: root.c.writable === true && !Contacts.hidden
+                icon: "delete"
+                text: root.sending ? "Deleting…" : root.deleting ? "Press again to delete" : "Delete contact"
+                kind: "tonal"
+                size: "sm"
+                enabled: !root.sending
+                onClicked: root.remove()
+            }
+            Label {
+                visible: root.error !== ""
+                width: parent.width
+                role: "label"
+                color: Theme.error
+                wrapMode: Text.Wrap
+                text: root.error
             }
             Label {
                 width: parent.width

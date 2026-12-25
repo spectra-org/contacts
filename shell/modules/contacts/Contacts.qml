@@ -57,9 +57,9 @@ Singleton {
     property var pending: ({})
 
     // Sends `type` with `fields` and a fresh `req`; cb(reply) on its answer.
-    function request(type: string, fields: var, cb: var): void {
+    function request(type: string, fields: var, cb: var): string {
         if (fake !== null)
-            return;
+            return "";
         const req = "w" + (++seq);
         if (cb)
             pending[req] = cb;
@@ -67,6 +67,21 @@ Singleton {
             type: type,
             req: req
         }, fields));
+        return req;
+    }
+
+    // The answer to `req` is no longer wanted (or never comes).
+    function forget(req: string): void {
+        delete pending[req];
+    }
+
+    // Why a delete was refused.
+    function refusal(e: string): string {
+        return ({
+                conflict: "Someone changed this contact meanwhile; it was synced again: press delete once more.",
+                read_only: "This address book is read-only.",
+                offline: "The server can't be reached; nothing was deleted."
+            })[e] ?? "Not deleted (" + e + ").";
     }
 
     // Same content: the same array, so the list and the sidebar keep their rows.

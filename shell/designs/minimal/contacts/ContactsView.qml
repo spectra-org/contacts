@@ -10,7 +10,7 @@ import "accounts"
 // CW1: the sidebar (books, groups, Accounts), the list, the detail (a
 // contact, a group, or the editor). Accounts takes the list's and the
 // detail's place. Keys: n new, e edit, / search, Esc back.
-//   page:     "" or "accounts"; editing: the editor is open (`editId`:
+//   page:     "", "accounts" or "duplicates" (C6); editing: the editor is open (`editId`:
 //             the contact, "" a new one)
 FocusScope {
     id: root
@@ -40,7 +40,10 @@ FocusScope {
     }
 
     Keys.onPressed: e => {
-        if (e.key === Qt.Key_Escape && (editing || page !== "")) {
+        if (e.key === Qt.Key_Escape && ContactsMerge.ids.length > 0) {
+            ContactsMerge.close();
+            e.accepted = true;
+        } else if (e.key === Qt.Key_Escape && (editing || page !== "")) {
             editing = false;
             page = "";
             e.accepted = true;
@@ -108,6 +111,27 @@ FocusScope {
         width: root.width - side.width
         height: parent.height - root.barHeight
         sourceComponent: ContactsAccountsPage {}
+    }
+
+    Loader {
+        id: duplicates
+        active: root.page === "duplicates"
+        x: side.width
+        y: root.barHeight
+        width: root.width - side.width
+        height: parent.height - root.barHeight
+        sourceComponent: ContactsDuplicates {}
+    }
+
+    ContactsMergeToast {
+        x: side.width + (root.width - side.width - width) / 2
+        y: root.height - height - Look.space.xl
+    }
+
+    Loader {
+        anchors.fill: parent
+        active: ContactsMerge.ids.length > 0
+        sourceComponent: ContactsMergeDialog {}
     }
 
     // The window's own minimize, maximize and close.

@@ -12,6 +12,14 @@ pub struct Labeled {
     /// `home`, `work`, `cell`, … (lower case; `pref` not among them).
     pub kinds: Vec<String>,
     pub pref: bool,
+    /// A postal address's parts (`ADR`): PO box, extension, street, city,
+    /// region, postal code, country; empty for anything else.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<String>,
+    /// Which of the card's lines it is (as read); an edit sends it back, so
+    /// that line keeps what the app doesn't show. None: a new one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub src: Option<u32>,
 }
 
 /// A row of the list.
@@ -41,14 +49,28 @@ pub struct Contact {
     pub name: String,
     pub given: String,
     pub family: String,
+    pub prefix: String,
+    pub middle: String,
+    pub suffix: String,
+    pub nickname: String,
     pub org: String,
+    pub department: String,
     pub title: String,
+    pub role: String,
     pub emails: Vec<Labeled>,
     pub phones: Vec<Labeled>,
     pub addresses: Vec<Labeled>,
     /// `YYYY-MM-DD` or `--MM-DD`.
+    pub urls: Vec<Labeled>,
+    /// Chat addresses (`IMPP`).
+    pub impps: Vec<Labeled>,
+    /// Related people by name (links to other cards are not listed).
+    pub related: Vec<Labeled>,
     pub birthday: String,
+    pub anniversary: String,
     pub note: String,
+    /// The card's version on the server, sent back with an edit.
+    pub etag: Option<String>,
     /// The groups it is in (ids).
     pub groups: Vec<String>,
     pub writable: bool,
@@ -56,20 +78,33 @@ pub struct Contact {
     pub photo: String,
 }
 
-/// What an edit sends (a new contact: no id). Fields not here (photo,
-/// unknown properties) stay as they are on the server.
+/// What an edit sends (a new contact: no id). A line the edit leaves as
+/// it was stays byte for byte, and so does everything not here (photo,
+/// unknown properties). An `Option` left out is not touched.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ContactInput {
     pub given: String,
     pub family: String,
+    pub prefix: Option<String>,
+    pub middle: Option<String>,
+    pub suffix: Option<String>,
+    pub nickname: Option<String>,
     pub org: String,
+    pub department: Option<String>,
     pub title: String,
+    pub role: Option<String>,
     pub emails: Vec<Labeled>,
     pub phones: Vec<Labeled>,
     pub addresses: Vec<Labeled>,
+    pub urls: Option<Vec<Labeled>>,
+    pub impps: Option<Vec<Labeled>>,
+    pub related: Option<Vec<Labeled>>,
     pub birthday: String,
+    pub anniversary: Option<String>,
     pub note: String,
+    /// The version the edit started from; another one now is a `conflict`.
+    pub etag: Option<String>,
 }
 
 /// A group, whatever the server stores.

@@ -137,7 +137,11 @@ fn group_cards_rewrite_members_and_keep_mailto() {
     };
     assert_eq!(etag.as_deref(), Some("\"sub.vcf\""));
     let m: Vec<_> = card.all("MEMBER").map(|p| p.text()).collect();
-    assert_eq!(m, ["urn:uuid:b1", "mailto:list@example.org"]);
+    assert_eq!(
+        m,
+        ["urn:uuid:b1", "urn:uuid:team", "mailto:list@example.org"],
+        "a nested group stays"
+    );
     assert_eq!(card.text("FN").as_deref(), Some("Sub 2"));
     assert!(
         matches!(&delete(&ix, "rad/main/team.vcf").unwrap()[0], Write::Delete { id, .. } if id == "rad/main/team.vcf")
@@ -153,7 +157,7 @@ fn contacts_save_and_read_only_books() {
         ..Default::default()
     };
     let w = save_contact(&ix, None, Some(RAD), &input, "n-1").unwrap();
-    assert!(matches!(w, Write::Put { id: None, .. }));
+    assert!(matches!(w[..], [Write::Put { id: None, .. }]));
     assert_eq!(
         save_contact(&ix, None, Some(RAD), &ContactInput::default(), "n"),
         Err("bad_request")
@@ -167,4 +171,74 @@ fn contacts_save_and_read_only_books() {
     );
     assert_eq!(delete_contact(&ix, "rad/main/b1.vcf"), Err("read_only"));
     assert_eq!(delete(&ix, "rad/main/team.vcf"), Err("read_only"));
+}
+
+#[test]
+fn a_contact_moves_between_books() {
+    let ix = fixture();
+    let id = "nc/contacts/ben.vcf";
+    let input = ContactInput {
+        given: "Ben".into(),
+        family: "Okafor".into(),
+        ..Default::default()
+    };
+    let w = save_contact(&ix, Some(id), Some(RAD), &input, "").unwrap();
+    let [
+        Write::Put {
+            id: None,
+            book,
+            card,
+            etag: None,
+        },
+        Write::Delete { id: old, etag },
+    ] = &w[..]
+    else {
+        panic!("{w:?}")
+    };
+    assert_eq!((book.as_str(), old.as_str()), (RAD, id));
+    assert!(etag.is_some(), "the old one deleted over its ETag");
+    assert_eq!(card.uid(), "ben");
+    assert_eq!(card.list("CATEGORIES"), ["Board games"]);
+    let w = save_contact(&ix, Some(id), Some(NC), &input, "").unwrap();
+    assert!(matches!(w[..], [Write::Put { id: Some(_), .. }]));
+}
+
+#[test]
+fn an_edit_of_an_older_version_is_a_conflict() {
+    let ix = fixture();
+    let id = "rad/main/b1.vcf";
+    let mut input = ContactInput {
+        given: "Bea".into(),
+        etag: Some("\"old\"".into()),
+        ..Default::default()
+    };
+    assert_eq!(
+        save_contact(&ix, Some(id), None, &input, ""),
+        Err("conflict")
+    );
+    input.etag = ix.get(id).unwrap().etag.clone();
+    assert!(save_contact(&ix, Some(id), None, &input, "").is_ok());
+}
+
+#[test]
+fn a_member_change_keeps_members_that_are_no_known_person() {
+    let ix = fixture();
+    let w = save(
+        &ix,
+        Some("rad/main/team.vcf"),
+        None,
+        "Team",
+        &["rad/main/b3.vcf".into()],
+        false,
+        "",
+    )
+    .unwrap();
+    let Write::Put { card, .. } = &w[0] else {
+        panic!()
+    };
+    assert_eq!(
+        crate::domain::card::members(card),
+        ["b3", "sub", "gone"],
+        "the nested group and the unknown one stay"
+    );
 }

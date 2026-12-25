@@ -2,16 +2,18 @@
 //! is, sent to the account's server with the cards' ETags, kept in the
 //! store; then the index is rebuilt and clients told. `used` counts too.
 
-use spectra_contacts_core::config::{BookRef, Synced};
+use spectra_contacts_core::config::{Account, BookRef, Synced};
 use spectra_contacts_core::model::ContactInput;
 use spectra_rt::sync::oneshot;
 
 use super::Worker;
+use crate::domain::Index;
 use crate::domain::address;
 use crate::domain::groups::edit::{self, Write};
 use crate::sync::{SyncError, new_uid, send};
 
 #[derive(Clone, Debug, PartialEq)]
+#[allow(clippy::large_enum_variant)]
 pub enum Op {
     Save {
         id: Option<String>,
@@ -82,11 +84,19 @@ impl Worker {
                     (None, None) => self.book_for_new(),
                     _ => book.clone(),
                 };
-                let b = id.as_deref().and_then(book_of).or(book.clone());
+                let from = id.as_deref().and_then(book_of);
+                let to = book.clone().filter(|b| from.as_ref() != Some(b));
+                // A move needs a book that takes it.
+                if from.is_some()
+                    && to.as_ref().is_some_and(|b| {
+                        !self.db.book(b).ok().flatten().is_some_and(|b| b.writable)
+                    })
+                {
+                    return Err("read_only".into());
+                }
                 (
-                    b,
-                    edit::save_contact(&ix, id.as_deref(), book.as_deref(), contact, &uid)
-                        .map(|w| vec![w]),
+                    from.or(book.clone()),
+                    edit::save_contact(&ix, id.as_deref(), book.as_deref(), contact, &uid),
                 )
             }
             Op::AddAddress { id, address } => (
@@ -123,26 +133,57 @@ impl Worker {
             });
         }
         let book = book.ok_or("bad_request")?;
-        let acct = book.split('/').next().unwrap_or_default().to_string();
-        let a = self
-            .cfg
-            .accounts
-            .iter()
-            .find(|a| a.name == acct)
-            .cloned()
-            .ok_or("not_found")?;
-        let remote = self.remote(&a).await.map_err(|e| e.kind().to_string())?;
-        let r = send(&remote, &mut self.db, &ix, writes).await;
+        // Each write goes to its own card's account (a move may span two);
+        // the first refusal stops the rest.
+        let mut out: Reply = Ok(None);
+        let mut books = vec![book.clone()];
+        for (n, w) in writes.into_iter().enumerate() {
+            let at = match &w {
+                Write::Put { book, .. } => Some(book.clone()),
+                Write::Delete { id, .. } => book_of(id),
+            }
+            .ok_or("bad_request")?;
+            let sent = self.send_one(&ix, &at, w).await;
+            if !books.contains(&at) {
+                books.push(at.clone());
+            }
+            match sent {
+                // A move answers with the new card's id, not the old one's.
+                Ok(id) if n == 0 || !matches!(op, Op::Save { .. }) => out = Ok(id),
+                Ok(_) => {}
+                Err(e) => {
+                    out = Err(e);
+                    break;
+                }
+            }
+        }
         // The server's own copy (it may have changed what was sent).
-        let _ = crate::sync::sync_book(&remote, &mut self.db, &book).await;
+        for b in &books {
+            if let Some(a) = self.account_of(b)
+                && let Ok(remote) = self.remote(&a).await
+            {
+                let _ = crate::sync::sync_book(&remote, &mut self.db, b).await;
+            }
+        }
         self.reload();
-        match r {
+        out
+    }
+
+    fn account_of(&self, book: &str) -> Option<Account> {
+        let acct = book.split('/').next().unwrap_or_default();
+        self.cfg.accounts.iter().find(|a| a.name == acct).cloned()
+    }
+
+    async fn send_one(&mut self, ix: &Index, book: &str, w: Write) -> Reply {
+        let a = self.account_of(book).ok_or("not_found")?;
+        let remote = self.remote(&a).await.map_err(|e| e.kind().to_string())?;
+        match send(&remote, &mut self.db, ix, vec![w]).await {
             Ok(id) => {
-                eprintln!("contacts: {acct}: saved");
+                eprintln!("contacts: {}: saved", a.name);
                 Ok(id)
             }
             Err(e) => {
-                eprintln!("contacts: {acct}: a write failed: {}", e.kind());
+                eprintln!("contacts: {}: a write failed: {}", a.name, e.kind());
                 Err(match e {
                     SyncError::Dav(spectra_dav::DavError::Forbidden) => "read_only".into(),
                     SyncError::Dav(spectra_dav::DavError::Net(_)) => "offline".into(),

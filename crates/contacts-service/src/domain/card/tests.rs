@@ -1,3 +1,5 @@
+use spectra_contacts_core::model::{ContactInput, Labeled};
+
 use super::*;
 
 fn card(body: &str) -> Card {
@@ -61,17 +63,20 @@ fn an_edit_keeps_what_it_does_not_know() {
                 value: "a@w.example".into(),
                 kinds: vec!["work".into()],
                 pref: true,
+                ..Default::default()
             },
             Labeled {
                 value: "a@h.example".into(),
                 kinds: vec!["home".into()],
                 pref: false,
+                ..Default::default()
             },
         ],
         phones: vec![Labeled {
             value: "+49 1".into(),
             kinds: vec!["cell".into()],
             pref: false,
+            ..Default::default()
         }],
         note: "hi, there".into(),
         ..Default::default()

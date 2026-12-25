@@ -39,6 +39,7 @@ pub struct Ctx {
     pub changed: Box<dyn Fn() + Send + Sync>,
 }
 
+#[allow(clippy::large_enum_variant)]
 pub enum Msg {
     Request {
         msg: ClientMsg,

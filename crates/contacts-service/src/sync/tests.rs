@@ -207,7 +207,7 @@ async fn writes_go_out_with_their_etag_and_stay() {
         ..Default::default()
     };
     let w = edit::save_contact(&ix, None, Some("nc/contacts"), &input, "neu-1").unwrap();
-    let id = send(&r, &mut db, &ix, vec![w]).await.unwrap().unwrap();
+    let id = send(&r, &mut db, &ix, w).await.unwrap().unwrap();
     assert_eq!(id, "nc/contacts/neu-1.vcf");
     assert!(s.object(&format!("{CONTACTS}neu-1.vcf")).is_some());
     // Someone else changed Ana meanwhile: the write is refused.

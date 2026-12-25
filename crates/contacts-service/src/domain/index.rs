@@ -106,7 +106,8 @@ impl Index {
     pub fn contact(&self, id: &str) -> Option<Contact> {
         let e = self.get(id)?;
         let c = &e.card;
-        let n = c.parts("N");
+        let n = card::name(c);
+        let (org, department) = card::org(c);
         let groups = self
             .groups()
             .into_iter()
@@ -118,14 +119,25 @@ impl Index {
             book: e.book.clone(),
             uid: c.uid(),
             name: card::display_name(c),
-            given: n.get(1).cloned().unwrap_or_default(),
-            family: n.first().cloned().unwrap_or_default(),
-            org: c.parts("ORG").into_iter().next().unwrap_or_default(),
+            given: n.given,
+            family: n.family,
+            prefix: n.prefix,
+            middle: n.middle,
+            suffix: n.suffix,
+            nickname: card::nickname(c),
+            org,
+            department,
             title: c.text("TITLE").unwrap_or_default(),
+            role: c.text("ROLE").unwrap_or_default(),
             emails: card::emails(c),
             phones: card::phones(c),
             addresses: card::addresses(c),
+            urls: card::urls(c),
+            impps: card::impps(c),
+            related: card::related(c),
             birthday: c.text("BDAY").unwrap_or_default(),
+            anniversary: card::anniversary(c),
+            etag: e.etag.clone(),
             note: c.text("NOTE").unwrap_or_default(),
             groups,
             writable: e.writable,

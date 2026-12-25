@@ -149,16 +149,23 @@ pub fn save(
                 } else {
                     "kind"
                 };
-                let mail: Vec<Prop> = c
+                // Members that are no known person (addresses, nested
+                // groups, cards not synced) stay.
+                let other: Vec<Prop> = c
                     .props
                     .iter()
-                    .filter(|p| p.name == "MEMBER" && p.text().starts_with("mailto:"))
+                    .filter(|p| p.name == "MEMBER" || p.name == "X-ADDRESSBOOKSERVER-MEMBER")
+                    .filter(|p| {
+                        let v = p.text();
+                        let uid = v.trim().strip_prefix("urn:uuid:").unwrap_or(v.trim());
+                        ix.by_uid(&g.book, uid).is_none_or(Entry::is_group)
+                    })
                     .cloned()
                     .collect();
                 c.remove("MEMBER");
                 c.remove("X-ADDRESSBOOKSERVER-MEMBER");
                 c.props.extend(member_props(form, &want));
-                c.props.extend(mail);
+                c.props.extend(other);
                 Ok(vec![put(g, c)])
             }
         },
@@ -218,18 +225,22 @@ pub fn delete(ix: &Index, id: &str) -> Result<Vec<Write>, Refused> {
     }])
 }
 
-/// Save a contact: an edit of `id`, or a new one in `book` named `uid`.
+/// Save a contact: an edit of `id` (with another `book`: moved there, the
+/// new card first so a refusal loses nothing), or a new one in `book`
+/// named `uid`.
 pub fn save_contact(
     ix: &Index,
     id: Option<&str>,
     book: Option<&str>,
     input: &ContactInput,
     uid: &str,
-) -> Result<Write, Refused> {
-    if input.given.trim().is_empty()
-        && input.family.trim().is_empty()
-        && input.org.trim().is_empty()
-    {
+) -> Result<Vec<Write>, Refused> {
+    let named = [Some(&input.given), Some(&input.family), Some(&input.org)]
+        .into_iter()
+        .chain([input.middle.as_ref(), input.nickname.as_ref()])
+        .flatten()
+        .any(|s| !s.trim().is_empty());
+    if !named {
         return Err("bad_request");
     }
     match id {
@@ -238,16 +249,33 @@ pub fn save_contact(
             if !e.writable || card::kind(&e.card) == Kind::Group {
                 return Err("read_only");
             }
+            if input.etag.is_some() && input.etag != e.etag {
+                return Err("conflict");
+            }
             let mut c = e.card.clone();
             card::apply(&mut c, input);
-            Ok(put(e, c))
+            Ok(match book.filter(|b| *b != e.book) {
+                None => vec![put(e, c)],
+                Some(to) => vec![
+                    Write::Put {
+                        id: None,
+                        book: to.into(),
+                        card: c,
+                        etag: None,
+                    },
+                    Write::Delete {
+                        id: e.id.clone(),
+                        etag: e.etag.clone(),
+                    },
+                ],
+            })
         }
-        None => Ok(Write::Put {
+        None => Ok(vec![Write::Put {
             id: None,
             book: book.ok_or("bad_request")?.into(),
             card: card::new_card(uid, input),
             etag: None,
-        }),
+        }]),
     }
 }
 

@@ -24,6 +24,8 @@ pub const LOOKUP_MAX: usize = 200;
 /// Client → service.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
+// One `save` is one message; boxing it would only move the bytes.
+#[allow(clippy::large_enum_variant)]
 pub enum ClientMsg {
     /// Optional; `client` names it in the log ("window", "mail", "cli").
     Hello {

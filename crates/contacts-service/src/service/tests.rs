@@ -15,6 +15,8 @@ use crate::adapters::carddav::tests::nextcloud;
 use crate::secret::FakeStore;
 use spectra_dav::fake::BASE;
 
+mod photo;
+
 const T0: u64 = 1_795_176_000;
 
 struct Client {
@@ -64,6 +66,15 @@ impl Client {
     }
 }
 
+/// The file chooser: always the same picture.
+struct Picks;
+
+impl crate::ports::Chooser for Picks {
+    fn pick(&self) -> spectra_rt::BoxFuture<'_, Result<crate::ports::Chosen, String>> {
+        Box::pin(async { Ok(crate::ports::Chosen::File("/picked/me.jpg".into())) })
+    }
+}
+
 pub fn harness(
     t: &tempfile::TempDir,
     conf_body: &str,
@@ -91,6 +102,7 @@ pub fn harness(
         source: Box::new(move || src.clone()),
         dir: t.path().join("state"),
         shutdown: Box::pin(std::future::pending()),
+        chooser: Arc::new(Picks),
     };
     (sock, o, dav)
 }

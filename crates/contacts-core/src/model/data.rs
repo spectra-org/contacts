@@ -76,11 +76,13 @@ pub struct Contact {
     pub writable: bool,
     /// The photo's thumbnail (a local file); empty: none.
     pub photo: String,
+    /// Whether the card holds a picture at all (also one not shown here).
+    pub has_photo: bool,
 }
 
 /// What an edit sends (a new contact: no id). A line the edit leaves as
-/// it was stays byte for byte, and so does everything not here (photo,
-/// unknown properties). An `Option` left out is not touched.
+/// it was stays byte for byte, and so does everything not here (unknown
+/// properties). An `Option` left out is not touched.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ContactInput {
@@ -105,6 +107,10 @@ pub struct ContactInput {
     pub note: String,
     /// The version the edit started from; another one now is a `conflict`.
     pub etag: Option<String>,
+    /// The picture: absent, left as it is; empty, removed; else the picked
+    /// file's path (the service crops and shrinks it).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub photo_file: Option<String>,
 }
 
 /// A group, whatever the server stores.

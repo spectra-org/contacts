@@ -9,6 +9,7 @@ ContactsFact ContactsFact.qml
 ContactsGroupDetail ContactsGroupDetail.qml
 ContactsGroupEdit ContactsGroupEdit.qml
 ContactsList ContactsList.qml
+ContactsPhotoEdit ContactsPhotoEdit.qml
 ContactsSidebar ContactsSidebar.qml
 ContactsView ContactsView.qml
 ContactsWindow ContactsWindow.qml

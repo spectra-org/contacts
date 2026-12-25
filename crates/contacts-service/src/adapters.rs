@@ -3,4 +3,5 @@
 
 pub mod carddav;
 pub mod photos;
+pub mod portal;
 pub mod sqlite;

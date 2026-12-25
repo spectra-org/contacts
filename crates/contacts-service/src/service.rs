@@ -39,6 +39,7 @@ pub struct Opts {
     pub socket: PathBuf,
     pub deps: Box<dyn Fn() -> crate::Deps + Send>,
     pub source: Box<dyn Fn() -> Source + Send>,
+    pub chooser: Arc<dyn crate::ports::Chooser>,
     /// The state dir (the store, the accounts).
     pub dir: PathBuf,
     pub shutdown: Pin<Box<dyn Future<Output = ()>>>,
@@ -147,6 +148,7 @@ pub async fn serve(mut o: Opts) -> anyhow::Result<()> {
         bus: bus.clone(),
         info,
         data: lp.data.clone(),
+        chooser: o.chooser.clone(),
         ops: ops_tx,
         bye,
         control,

@@ -1482,12 +1482,14 @@ dependencies = [
  "spectra-accounts",
  "spectra-contacts-core",
  "spectra-dav",
+ "spectra-portal",
  "spectra-qsapp",
  "spectra-rt",
  "spectra-secret",
  "spectra-servicekit",
  "tempfile",
  "toml",
+ "zbus",
 ]
 
 [[package]]
@@ -1521,6 +1523,15 @@ dependencies = [
 name = "spectra-macros"
 version = "0.3.0"
 source = "git+https://github.com/spectra-org/kit?branch=master#541ebeaa9d74851a87c6c98085e7b7471104cfac"
+
+[[package]]
+name = "spectra-portal"
+version = "0.3.0"
+source = "git+https://github.com/spectra-org/kit?branch=master#541ebeaa9d74851a87c6c98085e7b7471104cfac"
+dependencies = [
+ "spectra-rt",
+ "zbus",
+]
 
 [[package]]
 name = "spectra-qsapp"

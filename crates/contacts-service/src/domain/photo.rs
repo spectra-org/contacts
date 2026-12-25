@@ -68,6 +68,23 @@ fn decode(s: &str) -> Option<Vec<u8>> {
         .filter(|b| !b.is_empty())
 }
 
+/// Replaces every photo of the card with this JPEG (`None`: removes them),
+/// written as the card's version does it.
+pub fn set(c: &mut Card, jpeg: Option<&[u8]>) {
+    c.remove("PHOTO");
+    let Some(bytes) = jpeg else { return };
+    let data = base64::engine::general_purpose::STANDARD.encode(bytes);
+    let p = if c.version().starts_with('4') {
+        Prop::new("PHOTO", format!("data:image/jpeg;base64,{data}"))
+    } else {
+        let mut p = Prop::new("PHOTO", data);
+        p.params.push(("ENCODING".into(), vec!["b".into()]));
+        p.params.push(("TYPE".into(), vec!["JPEG".into()]));
+        p
+    };
+    c.props.push(p);
+}
+
 /// The card's photo, if it has one this app can read.
 pub fn photo(c: &Card) -> Option<Photo> {
     photo_of(prop(c)?)
@@ -164,6 +181,27 @@ mod tests {
         assert_eq!(key(&c, Some("\"e1\"")), Some(e1.clone()));
         assert_ne!(key(&c, Some("\"e2\"")), Some(e1.clone()));
         assert_ne!(key(&c, None), Some(e1));
+    }
+
+    #[test]
+    fn set_in_the_cards_version() {
+        for (v, head) in [
+            ("3.0", "PHOTO;ENCODING=b;TYPE=JPEG:aGVsbG8="),
+            ("4.0", "PHOTO:data:image/jpeg;base64,aGVsbG8="),
+        ] {
+            let mut c = Card::parse(&format!(
+                "BEGIN:VCARD\r\nVERSION:{v}\r\nUID:u\r\nPHOTO;VALUE=uri:https://x.example/a.jpg\r\nPHOTO:https://x.example/b.jpg\r\nX-KEEP:1\r\nEND:VCARD\r\n"
+            ))
+            .unwrap();
+            set(&mut c, Some(b"hello"));
+            assert_eq!(c.all("PHOTO").count(), 1, "replaced");
+            assert!(c.write().contains(head), "{}", c.write());
+            assert_eq!(photo(&c), Some(Photo::Data(b"hello".to_vec())));
+            assert_eq!(c.version(), v);
+            assert!(c.first("X-KEEP").is_some());
+            set(&mut c, None);
+            assert!(c.first("PHOTO").is_none());
+        }
     }
 
     #[test]

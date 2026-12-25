@@ -134,6 +134,11 @@ pub enum ClientMsg {
         req: String,
         id: String,
     },
+    /// The desktop's file chooser for a picture; reply `picked`.
+    PickPhoto {
+        #[serde(default)]
+        req: String,
+    },
     /// Sync every account now.
     Sync,
     /// Stop the service.
@@ -242,6 +247,14 @@ pub enum ServerMsg {
         id: Option<String>,
         #[serde(default)]
         error: Option<String>,
+    },
+    /// The picked file (empty: none); `fallback`: the desktop has no file
+    /// chooser, the window shows its own.
+    Picked {
+        req: String,
+        path: String,
+        #[serde(default)]
+        fallback: bool,
     },
     /// The answer to an `account_*` request.
     ContactsDone {

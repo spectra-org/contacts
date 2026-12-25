@@ -14,7 +14,7 @@ ShellRoot {
 
     readonly property string out: Quickshell.env("GALLERY_OUT") || "."
     readonly property string style: Quickshell.env("GALLERY_STYLE") || "filled"
-    readonly property var all: ["ContactsWindow", "ContactsOneSource", "ContactsGroup", "ContactsEdit", "ContactsEditMore", "ContactsEditEnd", "ContactsSharing", "ContactsEmpty", "ContactsAccounts", "ContactsAccountAdd", "ContactsWindowControls", "ContactsEditControls", "ContactsAccountsControls"]
+    readonly property var all: ["ContactsWindow", "ContactsOneSource", "ContactsGroup", "ContactsEdit", "ContactsEditMore", "ContactsEditEnd", "ContactsNew", "ContactsSharing", "ContactsEmpty", "ContactsAccounts", "ContactsAccountAdd", "ContactsWindowControls", "ContactsEditControls", "ContactsAccountsControls"]
     readonly property var pages: {
         const want = (Quickshell.env("GALLERY_PAGES") || "").split(",").filter(p => p !== "");
         return want.length === 0 ? all : want;
@@ -35,7 +35,8 @@ ShellRoot {
             groups: Fake.groups,
             contacts: {
                 "cloud/contacts/maya.vcf": Object.assign({}, Fake.maya, {
-                    photo: photo(Fake.maya.id)
+                    photo: photo(Fake.maya.id),
+                    has_photo: photo(Fake.maya.id) !== ""
                 })
             }
         };
@@ -101,6 +102,8 @@ ShellRoot {
             scroll.to = name === "ContactsEditEnd" ? 1 : 0.55;
             scroll.restart();
         }
+        if (name === "ContactsNew")
+            v.newContact();
         if (name === "ContactsAccountAdd")
             Qt.callLater(() => v.accountsPage.pick("+"));
     }

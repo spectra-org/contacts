@@ -15,6 +15,7 @@ use spectra_rt::sync::mpsc::{self, UnboundedSender};
 use spectra_rt::sync::{oneshot, watch};
 
 use crate::hub::{Bus, Event};
+use crate::ports::{Chooser, Chosen};
 use crate::run::{Data, Op, Request};
 
 pub enum Control {
@@ -27,6 +28,7 @@ pub struct Ctx {
     pub bus: Bus,
     pub info: watch::Receiver<ContactsInfo>,
     pub data: Arc<Data>,
+    pub chooser: Arc<dyn Chooser>,
     pub ops: UnboundedSender<Request>,
     pub bye: watch::Receiver<bool>,
     pub control: UnboundedSender<Control>,
@@ -90,6 +92,27 @@ fn write(ctx: &Ctx, out: &UnboundedSender<ServerMsg>, req: String, op: Op) {
                 id: None,
                 error: Some(e),
             },
+        });
+    });
+}
+
+/// The desktop's file chooser, open as long as the user takes.
+fn pick(ctx: &Ctx, out: &UnboundedSender<ServerMsg>, req: String) {
+    let (chooser, out) = (ctx.chooser.clone(), out.clone());
+    spectra_rt::spawn(async move {
+        let (path, fallback) = match chooser.pick().await {
+            Ok(Chosen::File(p)) => (p.to_string_lossy().into_owned(), false),
+            Ok(Chosen::Cancelled) => (String::new(), false),
+            Ok(Chosen::Unavailable) => (String::new(), true),
+            Err(e) => {
+                eprintln!("contacts: {e}");
+                (String::new(), true)
+            }
+        };
+        let _ = out.send(ServerMsg::Picked {
+            req,
+            path,
+            fallback,
         });
     });
 }
@@ -174,6 +197,7 @@ fn on_line(l: &str, ctx: &Ctx, out: &UnboundedSender<ServerMsg>) {
             contact,
         } => write(ctx, out, req, Op::Save { id, book, contact }),
         ClientMsg::Delete { req, id } => write(ctx, out, req, Op::Delete(id)),
+        ClientMsg::PickPhoto { req } => pick(ctx, out, req),
         ClientMsg::SaveGroup {
             req,
             id,

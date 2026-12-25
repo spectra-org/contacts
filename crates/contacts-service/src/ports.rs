@@ -60,3 +60,18 @@ pub trait Remote {
     /// account's own server (elsewhere: `DavError::Redirect`, nothing sent).
     fn photo(&self, url: &str) -> impl Future<Output = Result<Vec<u8>, DavError>>;
 }
+
+/// What the desktop's file chooser answered.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Chosen {
+    File(std::path::PathBuf),
+    Cancelled,
+    /// No chooser here (no portal, or one without a FileChooser): the
+    /// window shows its own dialog.
+    Unavailable,
+}
+
+/// Asks for a picture and waits until the chooser closes.
+pub trait Chooser: Send + Sync {
+    fn pick(&self) -> spectra_rt::BoxFuture<'_, Result<Chosen, String>>;
+}

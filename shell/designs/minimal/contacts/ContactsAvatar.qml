@@ -19,6 +19,7 @@ Rectangle {
     readonly property var palette: [Theme.blue, Theme.green, Theme.yellow, Theme.sky, Theme.red, Theme.teal, Theme.mauve, Theme.peach]
     readonly property color tint: palette[[...name].reduce((s, c) => s + c.charCodeAt(0), 0) % palette.length]
     readonly property bool pictured: !group && !Contacts.hidden && photo !== "" && img.status === Image.Ready
+    readonly property bool broken: img.status === Image.Error
 
     width: size
     height: size
@@ -41,7 +42,8 @@ Rectangle {
         Image {
             id: img
             anchors.fill: parent
-            source: !root.group && !Contacts.hidden && root.photo !== "" ? "file://" + root.photo : ""
+            source: !root.group && !Contacts.hidden && root.photo !== "" ? "file://" + root.photo.split("/").map(encodeURIComponent).join("/") : ""
+            autoTransform: true
             sourceSize.width: root.size * 2
             sourceSize.height: root.size * 2
             fillMode: Image.PreserveAspectCrop

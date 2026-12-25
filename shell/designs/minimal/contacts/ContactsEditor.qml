@@ -90,12 +90,15 @@ Item {
                 conflict: "Someone changed this contact meanwhile; it was synced again: Cancel and edit it once more.",
                 read_only: "This address book is read-only.",
                 offline: "The server can't be reached; nothing was saved.",
-                bad_request: "A name or a company is needed."
+                bad_request: "A name or a company is needed.",
+                bad_photo: "That file can't be used as a picture."
             })[e] ?? "Not saved (" + e + ").";
     }
 
     function save(): void {
         const contact = input();
+        if (picture.change !== null)
+            contact.photo_file = picture.change;
         saving = true;
         error = "";
         Contacts.request("save", {
@@ -200,6 +203,12 @@ Item {
                 color: Theme.error
                 wrapMode: Text.Wrap
                 text: root.error
+            }
+            ContactsPhotoEdit {
+                id: picture
+                name: (given.text + " " + family.text).trim() || org.text
+                current: root.c.photo ?? ""
+                has: root.c.has_photo ?? false
             }
             Row {
                 visible: root.writable.length > 1 && root.writable.some(b => b.key === root.book)

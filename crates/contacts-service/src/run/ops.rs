@@ -7,6 +7,7 @@ use spectra_contacts_core::model::ContactInput;
 use spectra_rt::sync::oneshot;
 
 use super::Worker;
+use crate::adapters::photos;
 use crate::domain::Index;
 use crate::domain::address;
 use crate::domain::groups::edit::{self, Write};
@@ -69,6 +70,18 @@ impl Worker {
             self.reload();
             return Ok(None);
         }
+        // The picked picture first: a bad file writes nothing.
+        let photo = match &op {
+            Op::Save { contact, .. } => match contact.photo_file.clone() {
+                None => None,
+                Some(p) if p.is_empty() => Some(None),
+                Some(p) => {
+                    let made = spectra_rt::spawn_blocking(move || photos::picked(p.as_ref()));
+                    Some(Some(made.await.ok().flatten().ok_or("bad_photo")?))
+                }
+            },
+            _ => None,
+        };
         let ix = self.data.index();
         let uid = new_uid();
         let nextcloud = |book: &str| {
@@ -124,7 +137,10 @@ impl Worker {
             Op::DeleteGroup(id) => (book_of(id), edit::delete(&ix, id)),
             Op::Used(_) => unreachable!(),
         };
-        let writes = writes.map_err(str::to_string)?;
+        let mut writes = writes.map_err(str::to_string)?;
+        if let (Some(jpeg), Some(Write::Put { card, .. })) = (&photo, writes.first_mut()) {
+            crate::domain::photo::set(card, jpeg.as_deref());
+        }
         if writes.is_empty() {
             // Nothing to change (the address is there, or gone already).
             return Ok(match &op {

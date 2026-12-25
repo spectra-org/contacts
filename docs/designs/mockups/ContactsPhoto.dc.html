@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Editing the picture: PE1 avatar with its buttons beside (recommended), PE2 centred avatar with a menu on it</title>
+<!-- Static HTML: open it in any browser. Contacts decision C4.
+     Real scale; sizes from the kit's Look.qml only. Catppuccin Macchiato. Made-up names. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&amp;family=Rubik:wght@300;400;500&amp;display=block">
+<style>
+body{margin:0;padding:48px 60px;background:#181926;color:#cad3f5;font:400 13px Rubik,sans-serif;display:flex;flex-direction:column;gap:32px}
+h1{margin:0;font:500 28px Rubik}h2{margin:0 0 4px;font:500 20px Rubik}p{margin:0;color:#a5adcb;font-size:14px}
+.ms{font-family:'Material Symbols Rounded';font-size:16px;line-height:1}
+.pane{width:590px;background:#24273a;border-radius:17px;padding:24px;display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.head{display:flex;justify-content:space-between;align-items:center;font:500 17px Rubik}
+.btn{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:12px;background:#363f5c;color:#8aadf4;font:500 13px Rubik;margin-left:8px}
+.btn.pri{background:#8aadf4;color:#24273a}
+.av{position:relative;width:72px;height:72px;border-radius:36px;background:#c6a0f6;color:#24273a;display:flex;align-items:center;justify-content:center;font:500 17px Rubik}
+.badge{position:absolute;right:0;bottom:0;width:24px;height:24px;border-radius:12px;background:#24273a;color:#8aadf4;display:flex;align-items:center;justify-content:center}
+.pick{display:flex;align-items:center;gap:8px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.f{height:40px;border-radius:12px;background:#363a4f;display:flex;align-items:center;padding:0 16px}
+.menu{background:#363a4f;border-radius:12px;padding:8px 16px;line-height:2;width:150px}
+</style>
+</head>
+<body>
+<h1>Editing a contact's picture</h1>
+<div>
+  <h2>PE1 · avatar with its buttons beside (recommended, built)</h2>
+  <p>Press the avatar or "Change photo" to pick, or drop an image on it. "Add photo" alone when there is none. Saved with Save.</p>
+  <div class="pane">
+    <div class="head">Edit contact<span><span class="btn">Cancel</span><span class="btn pri">Save</span></span></div>
+    <div class="pick"><div class="av">ML<span class="badge"><span class="ms">edit</span></span></div><span class="btn">Change photo</span><span class="btn">Remove</span></div>
+    <div class="fields"><div class="f">Maya</div><div class="f">Lindqvist</div></div>
+  </div>
+</div>
+<div>
+  <h2>PE2 · centred avatar, a menu on it</h2>
+  <p>Cleaner, but needs a new menu and hides "Remove" behind a press.</p>
+  <div class="pane" style="align-items:center">
+    <div class="head" style="align-self:stretch">Edit contact<span><span class="btn">Cancel</span><span class="btn pri">Save</span></span></div>
+    <div class="av">ML<span class="badge"><span class="ms">photo_camera</span></span></div>
+    <div class="menu">Choose a picture<br>Remove</div>
+  </div>
+</div>
+</body>
+</html>

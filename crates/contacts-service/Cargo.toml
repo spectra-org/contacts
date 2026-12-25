@@ -27,10 +27,14 @@ spectra-contacts-core = { path = "../contacts-core" }
 spectra-dav = { git = "https://github.com/spectra-org/kit", branch = "master", features = [
   "login-v2",
 ] }
+spectra-portal = { git = "https://github.com/spectra-org/kit", branch = "master" }
 spectra-servicekit = { git = "https://github.com/spectra-org/kit", branch = "master" }
 spectra-qsapp = { git = "https://github.com/spectra-org/kit", branch = "master" }
 spectra-rt = { git = "https://github.com/spectra-org/kit", branch = "master" }
 spectra-secret = { git = "https://github.com/spectra-org/kit", branch = "master" }
+zbus = { version = "6.1.0", default-features = false, features = [
+  "default-rt",
+] }
 
 [dev-dependencies]
 spectra-dav = { git = "https://github.com/spectra-org/kit", branch = "master", features = [

@@ -30,6 +30,7 @@ async fn serve() -> anyhow::Result<()> {
     let dir = paths::state_dir(&paths::env)
         .ok_or_else(|| anyhow::anyhow!("HOME is unset; set XDG_STATE_HOME"))?;
     service::serve(service::Opts {
+        chooser: std::sync::Arc::new(spectra_contacts::adapters::portal::Portal),
         socket: cli::socket()?,
         deps: Box::new(move || spectra_contacts::Deps {
             transport: system_transport(),

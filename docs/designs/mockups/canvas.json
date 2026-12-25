@@ -2,6 +2,14 @@
     "v": 3,
     "attachments": {},
     "boards": {
+        "ContactsPhoto.dc.html": {
+            "x": 6080,
+            "y": 0,
+            "w": 720,
+            "h": 900,
+            "page": "contacts",
+            "title": "Editing the picture: PE1 buttons beside the avatar (recommended), PE2 centred with a menu"
+        },
         "ContactsFields.dc.html": {
             "x": 6880,
             "y": 0,
@@ -43,6 +51,6 @@
             "title": "List and sources: CL1a quiet second line with photos (recommended), CL1b a no-email icon, CL1c one line; CS1a hidden by config, one-source look (recommended), CS1b a switch per book"
         }
     },
-    "order": ["ContactsWindow.dc.html", "ContactsCompose.dc.html", "ContactsAccounts.dc.html", "ContactsList.dc.html", "ContactsFields.dc.html"],
+    "order": ["ContactsWindow.dc.html", "ContactsCompose.dc.html", "ContactsAccounts.dc.html", "ContactsList.dc.html", "ContactsPhoto.dc.html", "ContactsFields.dc.html"],
     "pages": [{ "id": "contacts", "name": "Contacts" }]
 }

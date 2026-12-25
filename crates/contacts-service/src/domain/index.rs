@@ -142,6 +142,7 @@ impl Index {
             groups,
             writable: e.writable,
             photo: e.photo.clone().unwrap_or_default(),
+            has_photo: crate::domain::photo::key(c, None).is_some(),
         })
     }
 }

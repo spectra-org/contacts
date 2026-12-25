@@ -33,6 +33,7 @@ fn untouched(c: &Card) -> ContactInput {
         anniversary: Some(anniversary(c)),
         note: c.text("NOTE").unwrap_or_default(),
         etag: None,
+        photo_file: None,
     }
 }
 
